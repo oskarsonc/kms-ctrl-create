@@ -1,0 +1,378 @@
+---
+/**
+ * Home item 6: the Drava. A thick red ribbon, shaded to read as a tube, draws itself on scroll and
+ * carries a small video card along its path. Then the card grows to full width and the words
+ * "PREDVAJAJ ▶ AFTERMOVIE" open up around the play button. Inside: a Ken Burns slideshow of Ftrgatev.
+ * Without JS or under reduced motion the ribbon is drawn and the card sits full size.
+ */
+import { Image } from 'astro:assets';
+import { site } from '../../data/site';
+import MixedHeadline from '../ui/MixedHeadline.astro';
+import hall from '../../assets/photos/ftrgatev-hall.jpg';
+import crowd from '../../assets/photos/ftrgatev-crowd-2.jpg';
+import stage from '../../assets/photos/ftrgatev-stage-1.jpg';
+import lights from '../../assets/photos/ftrgatev-lights.jpg';
+import sk8 from '../../assets/photos/ftrgatev-sk8-1.jpg';
+
+const slides = [
+  { src: hall, alt: 'Ftrgatev: polna dvorana pod lučmi' },
+  { src: crowd, alt: 'Ftrgatev: množica pred odrom' },
+  { src: stage, alt: 'Ftrgatev: nastop na odru' },
+  { src: sk8, alt: 'Ftrgatev: skejterji na rampi' },
+  { src: lights, alt: 'Ftrgatev: luči nad plesiščem' },
+];
+// The river comes in from the top left, loops, and ends in the middle where the card stops.
+// A wide version for landscape screens and a tall one for phones.
+const rivers = [
+  {
+    key: 'wide',
+    viewBox: '0 0 1440 900',
+    w: 74,
+    d: 'M -120 150 C 220 40, 560 120, 520 360 C 490 560, 150 600, 260 760 C 380 930, 860 900, 1060 690 C 1250 490, 1080 250, 880 300 C 760 330, 720 400, 720 470',
+  },
+  {
+    key: 'tall',
+    viewBox: '0 0 400 860',
+    w: 44,
+    d: 'M -60 150 C 140 70, 370 130, 310 280 C 250 420, 40 350, 70 520 C 100 690, 360 730, 350 600 C 342 515, 262 468, 200 480',
+  },
+];
+---
+
+<section id="drava" data-world="paper" class="drava relative" aria-labelledby="drava-title">
+  <div class="drava-stage">
+    <div class="container-site drava-head">
+      <MixedHeadline id="drava-title" text="TAKO JE _BILO_ NA FTRGATVI" size="md" class="max-w-[14ch]" />
+    </div>
+
+    {
+      rivers.map((r) => (
+        <svg class={`drava-ribbon drava-ribbon--${r.key}`} viewBox={r.viewBox} preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+          <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+            <path class="rib" d={r.d} pathLength="1" transform={`translate(${r.w * 0.14} ${r.w * 0.3})`} stroke="rgb(14 14 15 / 0.16)" stroke-width={r.w} />
+            <path class="rib" d={r.d} pathLength="1" stroke="var(--color-red-deep)" stroke-width={r.w} />
+            <path class="rib" d={r.d} pathLength="1" transform={`translate(0 ${-r.w * 0.08})`} stroke="var(--color-red)" stroke-width={r.w * 0.73} />
+            <path class="rib" d={r.d} pathLength="1" transform={`translate(${-r.w * 0.03} ${-r.w * 0.23})`} stroke="#ff9a8f" stroke-opacity="0.75" stroke-width={r.w * 0.16} />
+            <path class="rib-guide" d={r.d} />
+          </g>
+        </svg>
+      ))
+    }
+
+    <div class="drava-cardwrap">
+    <a
+      href={site.socials.youtube}
+      target="_blank"
+      rel="noopener"
+      id="drava-card"
+      class="drava-card"
+      aria-label="Predvajaj aftermovie: odpre se KMŠ YouTube kanal"
+    >
+      <span class="kb" aria-hidden="true">
+        {
+          slides.map((s, i) => (
+            <Image src={s.src} alt="" widths={[640, 1280, 1920]} sizes="(max-width: 1100px) 100vw, 1100px" loading="lazy" style={`--k:${i}`} />
+          ))
+        }
+      </span>
+      <span class="drava-shade" aria-hidden="true"></span>
+      <span class="drava-play" aria-hidden="true">
+        <span class="play-word play-word--left">PREDVAJAJ</span>
+        <span class="play-btn"><svg viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z" fill="currentColor"></path></svg></span>
+        <span class="play-word play-word--right">AFTERMOVIE</span>
+      </span>
+    </a>
+    </div>
+    <p class="drava-note label">Odpre se KMŠ YouTube kanal ↗</p>
+  </div>
+</section>
+
+<script>
+  import { gsap, onPage, prefersReducedMotion } from '../../lib/motion';
+  import { whenNear } from '../../scripts/when-near';
+
+  onPage(() => {
+    const section = document.getElementById('drava');
+    if (!section) return;
+    // Run the slideshow only while the section is on screen.
+    const io = new IntersectionObserver(([entry]) => section.classList.toggle('is-visible', entry.isIntersecting), {
+      rootMargin: '100px',
+    });
+    io.observe(section);
+    if (prefersReducedMotion()) return () => io.disconnect();
+
+    section.classList.add('drava--live');
+    const card = section.querySelector<HTMLElement>('#drava-card')!;
+    const head = section.querySelector('.drava-head');
+    const note = section.querySelector('.drava-note');
+    const left = section.querySelector('.play-word--left');
+    const right = section.querySelector('.play-word--right');
+    const btn = section.querySelector('.play-btn');
+
+    // MotionPathPlugin is fetched only when the section comes near.
+    const mm = gsap.matchMedia();
+    let alive = true;
+    const stopNear = whenNear(section, async () => {
+      const { MotionPathPlugin } = await import('gsap/MotionPathPlugin');
+      if (!alive) return;
+      gsap.registerPlugin(MotionPathPlugin);
+      build();
+    });
+
+    // Same breakpoint as the CSS that shows the wide or the tall river.
+    const build = () => mm.add({ wide: '(min-width: 48rem)', tall: '(max-width: 47.99rem)' }, (context) => {
+      const key = context.conditions?.wide ? 'wide' : 'tall';
+      const svg = section.querySelector(`.drava-ribbon--${key}`)!;
+      const ribs = [...svg.querySelectorAll<SVGPathElement>('.rib')];
+      const guide = svg.querySelector<SVGPathElement>('.rib-guide')!;
+      const small = key === 'wide' ? 0.22 : 0.34;
+      // Dash in real path units: GSAP rounds px values, so a pathLength="1" dash would jump.
+      const length = guide.getTotalLength();
+      ribs.forEach((rib) => rib.removeAttribute('pathLength'));
+      gsap.set(ribs, { strokeDasharray: `${length} ${length * 2}` });
+
+      const tl = gsap.timeline({
+        defaults: { ease: 'none' },
+        // Start while the section is still coming up, so the river is already there under the headline.
+        scrollTrigger: { trigger: section, start: 'top 85%', end: 'bottom bottom', scrub: 0.6, invalidateOnRefresh: true },
+      });
+      tl.fromTo(ribs, { strokeDashoffset: length * 0.86 }, { strokeDashoffset: 0, duration: 0.62 }, 0)
+        .fromTo(card, { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.04 }, key === 'wide' ? 0.12 : 0.22)
+        .fromTo(
+          card,
+          { scale: small, rotate: -8 },
+          {
+            scale: small,
+            rotate: 4,
+            duration: 0.58,
+            motionPath: { path: guide, align: guide, alignOrigin: [0.5, 0.5], start: 0.04, end: 1 },
+          },
+          0.04,
+        )
+        .to(card, { x: 0, y: 0, scale: 1, rotate: 0, duration: 0.26, ease: 'power2.inOut' }, 0.64)
+        .to(head, { autoAlpha: 0, y: -40, duration: 0.14 }, 0.62)
+        .to(ribs, { opacity: 0.35, duration: 0.2 }, 0.7)
+        .fromTo(left, { xPercent: 70, autoAlpha: 0 }, { xPercent: 0, autoAlpha: 1, duration: 0.22, ease: 'power3.out' }, 0.74)
+        .fromTo(right, { xPercent: -70, autoAlpha: 0 }, { xPercent: 0, autoAlpha: 1, duration: 0.22, ease: 'power3.out' }, 0.74)
+        .fromTo(btn, { scale: 0.4 }, { scale: 1, duration: 0.22, ease: 'back.out(2)' }, 0.72)
+        .fromTo(note, { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.08 }, 0.9);
+
+      return () => ribs.forEach((rib) => rib.setAttribute('pathLength', '1'));
+    });
+
+    return () => {
+      alive = false;
+      stopNear();
+      io.disconnect();
+      mm.revert();
+      section.classList.remove('drava--live');
+    };
+  });
+</script>
+
+<style>
+  .drava {
+    overflow: clip;
+  }
+  .drava-stage {
+    position: relative;
+    display: grid;
+    gap: 1.5rem;
+    padding-block: 4rem 5rem;
+  }
+  .drava-ribbon {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+  }
+  .rib {
+    stroke-dasharray: 1 2;
+    stroke-dashoffset: 0;
+  }
+  .rib-guide {
+    stroke: none;
+  }
+  .drava-ribbon--tall {
+    display: none;
+  }
+  @media (width < 48rem) {
+    .drava-ribbon--wide {
+      display: none;
+    }
+    .drava-ribbon--tall {
+      display: block;
+    }
+  }
+  /* Above the card: the river now starts under the headline, so the card passes behind it. */
+  .drava-head {
+    position: relative;
+    z-index: 3;
+  }
+  .drava-card {
+    position: relative;
+    z-index: 2;
+    display: block;
+    width: min(1100px, calc(100vw - 32px));
+    aspect-ratio: 4 / 5;
+    max-height: 78svh;
+    margin-inline: auto;
+    overflow: hidden;
+    border-radius: var(--radius-frame);
+    background: var(--color-ink);
+    box-shadow: 0 30px 60px -24px rgb(14 14 15 / 0.6);
+    color: var(--color-paper);
+    isolation: isolate;
+    container-type: inline-size;
+  }
+  @media (width >= 48rem) {
+    .drava-card {
+      aspect-ratio: 16 / 9;
+      width: min(1100px, calc(100vw - 64px), calc(78svh * 16 / 9));
+    }
+  }
+  .kb,
+  .kb :global(img) {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+  .kb :global(img) {
+    object-fit: cover;
+    opacity: 0;
+    animation: kb 25s linear infinite both;
+    animation-delay: calc(var(--k) * 5s - 1.5s);
+    animation-play-state: paused;
+  }
+  .kb :global(img:first-child) {
+    opacity: 1;
+  }
+  .drava.is-visible .kb :global(img) {
+    animation-play-state: running;
+  }
+  /* Each photo shows for 5 s of a 25 s cycle with a slow push in and a 1 s cross-fade. */
+  @keyframes kb {
+    0% {
+      opacity: 0;
+      transform: scale(1.02) translate(0, 0);
+    }
+    4% {
+      opacity: 1;
+    }
+    20% {
+      opacity: 1;
+    }
+    24% {
+      opacity: 0;
+      transform: scale(1.16) translate(-2%, -1.5%);
+    }
+    100% {
+      opacity: 0;
+      transform: scale(1.16) translate(-2%, -1.5%);
+    }
+  }
+  .drava-shade {
+    position: absolute;
+    inset: 0;
+    background:
+      radial-gradient(ellipse at center, rgb(14 14 15 / 0.15), rgb(14 14 15 / 0.55)),
+      linear-gradient(to top, rgb(14 14 15 / 0.5), transparent 40%);
+  }
+  .drava-play {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.75rem;
+    font-family: var(--font-display);
+    font-stretch: 62%;
+    font-weight: 900;
+    font-size: 16cqi;
+    line-height: 0.85;
+    letter-spacing: -0.01em;
+  }
+  @media (width >= 48rem) {
+    .drava-play {
+      flex-direction: row;
+      gap: 0.22em;
+      font-size: 7.6cqi;
+    }
+  }
+  .play-word--right {
+    font-weight: 200;
+  }
+  .play-btn {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 1.5em;
+    height: 1em;
+    border-radius: 999px;
+    background: var(--color-red);
+    color: var(--color-paper);
+    transition: background-color 0.3s;
+  }
+  .play-btn svg {
+    width: 0.42em;
+    height: 0.42em;
+  }
+  .drava-card:hover .play-btn,
+  .drava-card:focus-visible .play-btn {
+    background: var(--color-paper);
+    color: var(--color-red);
+  }
+  .drava-note {
+    position: relative;
+    z-index: 2;
+    text-align: center;
+    font-size: 0.75rem;
+    color: rgb(14 14 15 / 0.6);
+  }
+
+  /* Scroll-driven version: a tall section with a sticky, screen-high stage. */
+  .drava--live {
+    height: 300svh;
+  }
+  .drava--live .drava-stage {
+    position: sticky;
+    top: 0;
+    height: 100svh;
+    padding-block: calc(var(--header-h) + 1.5rem) 0;
+    align-content: start;
+    overflow: hidden;
+  }
+  .drava--live .drava-cardwrap {
+    position: absolute;
+    inset: var(--header-h) 0 0;
+    display: grid;
+    place-items: center;
+  }
+  .drava--live .drava-note {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 1rem;
+  }
+  @media (width < 64rem) {
+    .drava--live {
+      height: 240svh;
+    }
+    .drava--live .drava-note {
+      bottom: calc(var(--tabbar-h) + 0.75rem);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .kb :global(img) {
+      animation: none;
+      opacity: 0;
+    }
+    .kb :global(img:first-child) {
+      opacity: 1;
+    }
+  }
+</style>

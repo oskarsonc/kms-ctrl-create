@@ -1,0 +1,75 @@
+---
+/**
+ * "Predlagaj idejo" form. Posts to /api/ideas (docs/api-contract.md). Honeypot field: "website".
+ * Only the idea is required; name, e-mail and category help us answer.
+ */
+import { CATEGORIES } from '../data/taxonomy';
+import { CATEGORY_LABELS } from '../lib/format';
+---
+
+<form id="idea-form" method="post" action="/api/ideas" class="grid gap-4" data-idea-form>
+  <div class="grid gap-4 sm:grid-cols-2">
+    <label class="grid gap-1.5">
+      <span class="label text-xs">Ime</span>
+      <input name="name" autocomplete="name" maxlength="80" class="field" />
+    </label>
+    <label class="grid gap-1.5">
+      <span class="label text-xs">E-pošta <span class="normal-case opacity-70">(če želiš odgovor)</span></span>
+      <input name="email" type="email" autocomplete="email" class="field" />
+    </label>
+  </div>
+  <label class="grid gap-1.5">
+    <span class="label text-xs">Kategorija</span>
+    <select name="category" class="field">
+      <option value="">Ne vem še</option>
+      {CATEGORIES.map((c) => <option value={c}>{CATEGORY_LABELS[c]}</option>)}
+    </select>
+  </label>
+  <label class="grid gap-1.5">
+    <span class="label text-xs">Tvoja ideja za dogodek</span>
+    <textarea
+      name="idea"
+      required
+      minlength="10"
+      maxlength="2000"
+      rows="5"
+      class="field py-3"
+      placeholder="Kaj, kje, za koga? Napiši čim bolj konkretno."></textarea>
+  </label>
+  <div class="hidden" aria-hidden="true">
+    <label>Ne izpolni <input name="website" type="text" tabindex="-1" autocomplete="off" /></label>
+  </div>
+  <div>
+    <button type="submit" class="label min-h-14 rounded-full bg-(--color-red-aa) px-7 text-paper hover:bg-ink disabled:opacity-60"
+      ><span class="btn-inner">Pošlji idejo</span></button
+    >
+  </div>
+  <p data-idea-status role="status" class="form-status text-sm font-semibold"></p>
+  {/* Without JS the API redirects back to #ideja-ok or #ideja-napaka, and :target shows the message. */}
+  <p id="ideja-ok" tabindex="-1" class="form-result text-sm font-semibold" data-tone="success">
+    Hvala! Ideja je pri nas. Če si pustil_a e-naslov, se ti oglasimo.
+  </p>
+  <p id="ideja-napaka" tabindex="-1" class="form-result text-sm font-semibold" data-tone="error">
+    Ideje nismo prejeli. Ideja naj ima od 10 do 2000 znakov. Poskusi znova ali piši na info@klub-kms.si.
+  </p>
+</form>
+
+<script>
+  import '../scripts/forms';
+</script>
+
+<style>
+  .field {
+    min-height: 3.25rem;
+    width: 100%;
+    border-radius: 16px;
+    border: 2px solid var(--color-ink);
+    background: #fff;
+    padding-inline: 1rem;
+    font-size: 1rem;
+  }
+  .field:focus {
+    border-color: var(--color-red);
+    outline: none;
+  }
+</style>

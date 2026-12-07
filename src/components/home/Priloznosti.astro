@@ -1,0 +1,122 @@
+---
+/**
+ * Home item 9: three tilted color cards (Extrafazant "Wat we doen"): photo in a thick color frame,
+ * a big title and one line. The mouse pushes them with momentum and they settle back; a tap does the same.
+ */
+import { getCollection } from 'astro:content';
+import { Image } from 'astro:assets';
+import MixedHeadline from '../ui/MixedHeadline.astro';
+import team from '../../assets/photos/ftrgatev-team.jpg';
+import crafts from '../../assets/photos/kreativa-crafts.jpg';
+import sport from '../../assets/photos/sport-team.jpg';
+
+const all = await getCollection('opportunities');
+const picks = [
+  { id: 'postani-aktivist', photo: team, bg: 'var(--color-red-aa)', fg: 'var(--color-paper)', tilt: -4, lift: '2rem' },
+  { id: 'predlagaj-idejo', photo: crafts, bg: 'var(--color-pink)', fg: 'var(--color-ink)', tilt: 1.5, lift: '0rem' },
+  { id: 'pridruzi-se-sekciji', photo: sport, bg: 'var(--color-blue)', fg: 'var(--color-paper)', tilt: 4.5, lift: '2.75rem' },
+]
+  .map((p) => ({ ...p, entry: all.find((o) => o.id === p.id) }))
+  .filter((p) => p.entry !== undefined);
+---
+
+<section id="priloznosti" data-world="paper" class="overflow-x-clip py-16 md:py-28">
+  <div class="container-site">
+    <MixedHeadline text="TVOJA _PRILOŽNOST_" size="lg" />
+    <ul class="opp-list mt-12">
+      {
+        picks.map((p) => (
+          <li class="opp" style={`--bg:${p.bg};--fg:${p.fg};--tilt:${p.tilt}deg;--lift:${p.lift}`} data-push>
+            <a href={p.entry!.data.cta.href} class="opp-card">
+              <Image src={p.photo} alt="" widths={[360, 560]} sizes="(max-width: 768px) 86vw, 380px" class="opp-img" loading="lazy" />
+              <span class="opp-title">{p.entry!.data.title}</span>
+              <span class="opp-text">{p.entry!.data.summary}</span>
+              <span class="opp-cta label">{p.entry!.data.cta.label} →</span>
+            </a>
+          </li>
+        ))
+      }
+    </ul>
+    <p class="mt-14 text-center">
+      <a href="/priloznosti" class="ink-link label text-sm">Vse priložnosti</a>
+    </p>
+  </div>
+</section>
+
+<script>
+  import { onPage } from '../../lib/motion';
+  import { inertiaHover } from '../../scripts/inertia-hover';
+
+  onPage(() => {
+    const section = document.getElementById('priloznosti');
+    if (!section) return;
+    return inertiaHover([...section.querySelectorAll<HTMLElement>('[data-push]')], { strength: 18, spin: 14 });
+  });
+</script>
+
+<style>
+  .opp-list {
+    display: grid;
+    gap: 2.5rem;
+    max-width: 1100px;
+    margin-inline: auto;
+    padding-inline: 0.75rem;
+  }
+  @media (width >= 48rem) {
+    .opp-list {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 1.25rem;
+      align-items: start;
+    }
+    .opp {
+      margin-top: var(--lift);
+    }
+  }
+  .opp {
+    rotate: var(--tilt);
+    touch-action: manipulation;
+  }
+  .opp-card {
+    display: flex;
+    flex-direction: column;
+    background: var(--bg);
+    color: var(--fg);
+    padding: 14px 14px 22px;
+    box-shadow: 0 26px 40px -22px rgb(14 14 15 / 0.55);
+    text-align: center;
+    transition: rotate 0.5s var(--ease-out-expo);
+  }
+  .opp-card:hover,
+  .opp-card:focus-visible {
+    rotate: calc(var(--tilt) * -0.5);
+  }
+  .opp-card :global(.opp-img) {
+    display: block;
+    width: 100%;
+    aspect-ratio: 4 / 3.4;
+    object-fit: cover;
+  }
+  .opp-title {
+    margin-top: 1rem;
+    font-family: var(--font-display);
+    font-stretch: 62%;
+    font-weight: 900;
+    text-transform: uppercase;
+    font-size: clamp(2.5rem, 4.4vw, 3.5rem);
+    line-height: 0.93;
+    text-wrap: balance;
+  }
+  .opp-text {
+    margin-top: 0.75rem;
+    padding-inline: 0.5rem;
+    font-size: 0.9375rem;
+    line-height: 1.45;
+  }
+  .opp-cta {
+    margin-top: 1rem;
+    font-size: 0.8125rem;
+    text-decoration: underline;
+    text-underline-offset: 4px;
+    text-decoration-thickness: 2px;
+  }
+</style>

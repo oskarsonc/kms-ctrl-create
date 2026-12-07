@@ -1,0 +1,83 @@
+---
+/**
+ * Maribor map frame (#kje-smo-3d on /, #kontakt-3d on /kje-smo), built from OpenStreetMap data.
+ * The landmark labels and the "Pisarna" pin are HTML: they sit where render-stills.mjs found them in
+ * the still image, and the live scene moves them with the 3D view. The pin is a real <details>, so
+ * the address card works without JS; the live scene also opens it on a click on the 3D pin.
+ */
+import { site } from '../../data/site';
+import SceneIsland from './SceneIsland';
+import { LANDMARKS } from './dioramaMap';
+import still from './dioramaStill.json';
+import './scene.css';
+
+interface Props {
+  id: string;
+}
+
+const mapsUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(site.address.full)}`;
+const labels = LANDMARKS.filter((l) => l.id !== 'pisarna');
+const at = (p: { x: number; y: number; lift?: number }) => `--x: ${p.x}%; --y: ${p.y}%${p.lift ? `; --lift: ${p.lift}px` : ''}`;
+---
+
+<div id={Astro.props.id} data-scene="diorama" class="scene-diorama relative aspect-[4/3] w-full">
+  <img
+    class="scene-still"
+    src="/three/diorama.webp"
+    srcset="/three/diorama.webp 720w, /three/diorama@2x.webp 1440w"
+    sizes="(min-width: 1360px) 690px, (min-width: 1024px) 52vw, (min-width: 768px) calc(100vw - 64px), calc(100vw - 32px)"
+    width="720"
+    height="540"
+    alt="3D zemljevid starega Maribora: Drava z mostovi, Lent, stolnica, grad in Pohorje v ozadju. Rdeči žebljiček označuje Pisarno KMŠ na Vetrinjski ulici 30."
+    loading="lazy"
+    decoding="async"
+  />
+  <SceneIsland client:visible={{ rootMargin: '300px' }} kind="diorama" />
+  <div class="scene-labels" aria-hidden="true">
+    {
+      labels.map((l) => (
+        <span
+          class="scene-label"
+          data-landmark={l.id}
+          data-crowded={still.labels[l.id as keyof typeof still.labels].crowded || undefined}
+          data-below={still.labels[l.id as keyof typeof still.labels].below || undefined}
+          style={`${at(still.labels[l.id as keyof typeof still.labels])}; --accent: ${l.color}`}
+        >
+          <span class="scene-label-name">{l.name}</span>
+        </span>
+      ))
+    }
+  </div>
+  <details class="scene-pin" style={at(still.pin)}>
+    <summary class="label">Pisarna</summary>
+    <div class="scene-card">
+      <p class="label text-xs text-ink/60">Pisarna KMŠ</p>
+      <p class="mt-1 font-semibold">
+        {site.address.street}<br />{site.address.postalCode} {site.address.city}
+      </p>
+      <a href={mapsUrl} target="_blank" rel="noopener noreferrer">Odpri v Google Zemljevidih <span aria-hidden="true">↗</span></a>
+    </div>
+  </details>
+  <a class="scene-attrib" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">
+    © OpenStreetMap contributors
+  </a>
+</div>
+
+<script>
+  // Escape or a press outside closes the address card. Listeners live on document, so they are
+  // added once per visit and survive ClientRouter swaps.
+  const openPins = () => document.querySelectorAll<HTMLDetailsElement>('.scene-pin[open]');
+  document.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape') return;
+    openPins().forEach((d) => {
+      const hadFocus = d.contains(document.activeElement);
+      d.open = false;
+      if (hadFocus) d.querySelector('summary')?.focus();
+    });
+  });
+  document.addEventListener('pointerdown', (e) => {
+    openPins().forEach((d) => {
+      if (!d.contains(e.target as Node)) d.open = false;
+    });
+  });
+</script>

@@ -1,0 +1,65 @@
+/* The live 3D logo in the header (Header.astro sets html[data-header-logo] to `3d` or `flat`).
+   Global, so the logo rules reach the persisted #header-3d. */
+
+.header-3d {
+  display: none;
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 1;
+  width: 100%;
+  /* Room below the row for the tokens that spill out of the logo. */
+  height: calc(var(--header-h) + 88px);
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.35s ease;
+}
+html[data-header-logo='3d'] .header-3d {
+  display: block;
+}
+.header-3d[data-live] {
+  opacity: 1;
+}
+.header-3d-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+/* Over an ink section the black logo and tokens get a thin light edge. */
+.header-3d[data-ink] .header-3d-canvas {
+  filter: drop-shadow(0 0 1px rgb(255 255 255 / 0.85)) drop-shadow(0 0 8px rgb(255 255 255 / 0.18));
+}
+
+/* Where 3D may run, the first paint is a still of the 3D logo at rest, at the 3D logo's size; the
+   canvas takes over on its first frame (on touch devices after the first input). Elsewhere the flat
+   outline logo shows. */
+.header-logo .logo-still,
+html[data-header-logo='3d'] .header-logo .logo-flat {
+  display: none;
+}
+html[data-header-logo='3d'] .header-logo .logo-still {
+  display: block;
+}
+html[data-header-logo='3d'] .header-logo {
+  touch-action: pan-y;
+  -webkit-user-drag: none;
+  user-select: none;
+}
+html[data-header-logo='3d'] .header-logo img {
+  height: 42px;
+  transition: opacity 0.35s ease;
+}
+@media (min-width: 1024px) {
+  html[data-header-logo='3d'] .header-logo img {
+    height: 50px;
+  }
+}
+html[data-header-logo='3d'] .header-logo:hover img {
+  transform: none;
+}
+/* The canvas fades in over the still, which stays opaque until the canvas is fully in: two fades
+   at once would let the background show through the logo for a moment. */
+html[data-header-logo='3d'] .header-3d[data-live] ~ .container-site .header-logo img {
+  opacity: 0;
+  transition: opacity 0s linear 0.4s;
+}

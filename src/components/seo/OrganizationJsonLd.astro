@@ -1,0 +1,7 @@
+---
+import { organizationJsonLd, jsonLdText } from '../../lib/agents/structured';
+import MarkdownAlternate from './MarkdownAlternate.astro';
+const data = organizationJsonLd(Astro.site!);
+---
+<script type="application/ld+json" set:html={jsonLdText(data)} />
+<MarkdownAlternate />

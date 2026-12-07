@@ -1,0 +1,427 @@
+---
+/**
+ * Home item 5: events on ink. Desktop: the Partiful diagonal stack of skewed 4:5 posters, which
+ * slides along its diagonal as the page scrolls; hover lifts a poster out of the stack. Phones and
+ * tablets: a horizontal swipe deck with scroll snap. Below: the next event with a live countdown,
+ * and category chips that filter the upcoming events. The build picks the upcoming events; the
+ * browser drops the ones that have ended since (src/scripts/upcoming.ts).
+ */
+import { Image } from 'astro:assets';
+import { getUpcomingEvents } from '../../lib/content';
+import { CATEGORY_LABELS, formatDayMonth } from '../../lib/format';
+import { CATEGORIES } from '../../data/taxonomy';
+import MixedHeadline from '../ui/MixedHeadline.astro';
+import EventCard from '../events/EventCard.astro';
+import Button from '../ui/Button.astro';
+import Tag from '../ui/Tag.astro';
+import NextEvent from '../events/NextEvent.astro';
+
+const events = await getUpcomingEvents();
+const [next, ...rest] = events;
+const used = CATEGORIES.filter((c) => rest.some((e) => e.data.category === c));
+const endsAt = (e: (typeof events)[number]) => (e.data.end ?? e.data.start).toISOString();
+const SHOWN = 3;
+---
+
+<section id="dogodki" data-world="ink" class="relative overflow-hidden py-16 md:py-24">
+  <div class="container-site">
+    <div class="flex flex-wrap items-end justify-between gap-6">
+      <div>
+        <MixedHeadline text="KAJ SE _DOGAJA_" size="lg" />
+      </div>
+      <Button href="/dogodki" variant="paper">Vsi dogodki</Button>
+    </div>
+  </div>
+
+  <div class="poster-stage" data-poster-stage>
+    <ul class="poster-track" aria-label="Plakati prihajajočih dogodkov" style={`--n:${events.length}`}>
+      {
+        events.map((e, i) => (
+          <li class="poster" style={`--i:${i}`} data-ends={endsAt(e)}>
+            <a href={`/dogodki/${e.id}`} class="poster-card">
+              <span class="poster-hit" aria-hidden="true" />
+              <span class="poster-face">
+                <Image
+                  src={e.data.poster}
+                  alt={`Plakat: ${e.data.title}`}
+                  widths={[320, 480, 640]}
+                  sizes="(min-width: 1024px) 250px, 64vw"
+                  loading="lazy"
+                  class="poster-img"
+                />
+                <span class="poster-meta">
+                  <span class="poster-date">{formatDayMonth(e.data.start)}</span>
+                  {e.data.example && <Tag />}
+                </span>
+              </span>
+            </a>
+          </li>
+        ))
+      }
+    </ul>
+  </div>
+
+  <div class="container-site">
+    <NextEvent events={events} variant="home" id="dogodki-next" />
+
+    <div class="mt-14 flex flex-wrap items-center gap-2" role="group" aria-label="Filtriraj po kategoriji" data-home-filter>
+      <a href="/dogodki" data-filter="vse" class="chip is-active">
+        Vse
+      </a>
+      {
+        used.map((c) => (
+          <a href={`/dogodki?kategorija=${c}`} data-filter={c} class="chip">
+            {CATEGORY_LABELS[c]}
+          </a>
+        ))
+      }
+    </div>
+
+    <p class="sr-only" role="status" data-home-status></p>
+    <ul class="mt-8 grid gap-8 sm:grid-cols-2 lg:grid-cols-3" data-home-events>
+      {
+        rest.map((e, i) => (
+          <li data-category={e.data.category} data-event-id={e.id} data-ends={endsAt(e)} hidden={i >= SHOWN}>
+            <EventCard event={e} tone="ink" />
+          </li>
+        ))
+      }
+    </ul>
+    <p data-home-empty hidden class="mt-8 text-lg text-paper/80">
+      V tej kategoriji ta hip ni dogodkov. <a href="/dogodki" class="ink-link">Poglej vse</a>
+    </p>
+  </div>
+</section>
+
+<script>
+  import { gsap, onPage, prefersReducedMotion, isDesktopPointer } from '../../lib/motion';
+  import { dogodki } from '../../scripts/plural';
+  import { dropEnded, fillNext } from '../../scripts/upcoming';
+
+  const SHOWN = 3;
+
+  /** Repeats the build's choice of upcoming events with the browser's clock. */
+  function prune(section: HTMLElement) {
+    const panel = section.querySelector<HTMLElement>('[data-next-event]');
+    const nextId = panel ? fillNext(panel) : null;
+    dropEnded(section);
+    section.querySelector(`[data-home-events] > [data-event-id="${nextId}"]`)?.remove();
+
+    const track = section.querySelector<HTMLElement>('.poster-track');
+    const posters = [...section.querySelectorAll<HTMLElement>('.poster')];
+    track?.style.setProperty('--n', String(posters.length));
+    posters.forEach((poster, i) => poster.style.setProperty('--i', String(i)));
+
+    const items = [...section.querySelectorAll<HTMLElement>('[data-home-events] > li')];
+    items.forEach((li, i) => (li.hidden = i >= SHOWN));
+    section.querySelectorAll<HTMLElement>('[data-home-filter] [data-filter]').forEach((chip) => {
+      const value = chip.dataset.filter;
+      chip.hidden = value !== 'vse' && !items.some((li) => li.dataset.category === value);
+    });
+  }
+
+  function stackOnScroll(section: HTMLElement) {
+    const stage = section.querySelector<HTMLElement>('[data-poster-stage]');
+    const track = stage?.querySelector<HTMLElement>('.poster-track');
+    if (!stage || !track || prefersReducedMotion() || !isDesktopPointer()) return () => {};
+    // Same steps as --dx and --dy in the CSS: 0.42 and 0.25 of a poster's width.
+    const width = () => track!.querySelector<HTMLElement>('.poster')?.offsetWidth ?? 230;
+    const stepX = () => width() * 0.42;
+    const stepY = () => width() * 0.25;
+    // Slide the whole stack along its own diagonal, about three posters' worth, while the stage passes.
+    const tween = gsap.fromTo(
+      track,
+      { x: () => -stepX() * 2.4, y: () => stepY() * 2.4 },
+      {
+        x: () => stepX() * 2.4,
+        y: () => -stepY() * 2.4,
+        ease: 'none',
+        scrollTrigger: { trigger: stage, start: 'top bottom', end: 'bottom top', scrub: 1, invalidateOnRefresh: true },
+      },
+    );
+    return () => {
+      tween.scrollTrigger?.kill();
+      tween.kill();
+      gsap.set(track, { clearProps: 'transform' });
+    };
+  }
+
+  function filter(section: HTMLElement) {
+    const bar = section.querySelector<HTMLElement>('[data-home-filter]');
+    const items = [...section.querySelectorAll<HTMLElement>('[data-home-events] > li')];
+    const empty = section.querySelector<HTMLElement>('[data-home-empty]');
+    const status = section.querySelector<HTMLElement>('[data-home-status]');
+    if (!bar) return () => {};
+    const chips = [...bar.querySelectorAll<HTMLElement>('[data-filter]')];
+    // With JS the chips filter in place, so they act as toggle buttons.
+    chips.forEach((chip) => {
+      chip.setAttribute('role', 'button');
+      chip.setAttribute('aria-pressed', String(chip.dataset.filter === 'vse'));
+    });
+    const apply = (value: string) => {
+      let shown = 0;
+      items.forEach((li) => {
+        const match = value === 'vse' || li.dataset.category === value;
+        const show = match && shown < SHOWN;
+        if (show) shown++;
+        if (li.hidden === !show) return;
+        li.hidden = !show;
+        if (show && !prefersReducedMotion()) gsap.fromTo(li, { y: 24, autoAlpha: 0 }, { y: 0, autoAlpha: 1, duration: 0.5, ease: 'expo.out', delay: shown * 0.05 });
+      });
+      if (empty) empty.hidden = shown > 0;
+      if (status) {
+        const label = chips.find((c) => c.dataset.filter === value)?.textContent?.trim() ?? '';
+        status.textContent = `${label}: ${shown === 0 ? 'ni dogodkov' : dogodki(shown)}`;
+      }
+      chips.forEach((chip) => {
+        const active = chip.dataset.filter === value;
+        chip.classList.toggle('is-active', active);
+        chip.setAttribute('aria-pressed', String(active));
+      });
+    };
+    const onClick = (event: MouseEvent) => {
+      const chip = (event.target as HTMLElement).closest<HTMLElement>('[data-filter]');
+      if (!chip) return;
+      event.preventDefault();
+      apply(chip.dataset.filter!);
+    };
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== ' ') return;
+      const chip = (event.target as HTMLElement).closest<HTMLElement>('[data-filter]');
+      if (!chip) return;
+      event.preventDefault();
+      apply(chip.dataset.filter!);
+    };
+    bar.addEventListener('click', onClick);
+    bar.addEventListener('keydown', onKey);
+    return () => {
+      bar.removeEventListener('click', onClick);
+      bar.removeEventListener('keydown', onKey);
+    };
+  }
+
+  onPage(() => {
+    const section = document.getElementById('dogodki');
+    if (!section) return;
+    prune(section);
+    const stops = [stackOnScroll(section), filter(section)];
+    return () => stops.forEach((stop) => stop());
+  });
+</script>
+
+<style>
+  /* Phones and tablets: a horizontal swipe deck. */
+  .poster-stage {
+    margin-top: 2.5rem;
+  }
+  .poster-track {
+    display: flex;
+    gap: 1rem;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x mandatory;
+    scroll-padding-inline: 16px;
+    padding: 1rem 16px 2rem;
+    scrollbar-width: none;
+  }
+  .poster-track::-webkit-scrollbar {
+    display: none;
+  }
+  .poster {
+    flex: none;
+    width: min(64vw, 300px);
+    scroll-snap-align: center;
+    rotate: -1.8deg;
+  }
+  .poster:nth-child(even) {
+    rotate: 1.8deg;
+  }
+  .poster-card {
+    display: block;
+    border-radius: 14px;
+    outline-offset: 4px;
+  }
+  .poster-hit {
+    display: none;
+  }
+  .poster-face {
+    position: relative;
+    display: block;
+    border-radius: 14px;
+    overflow: hidden;
+    background: #222;
+    box-shadow: 0 24px 40px -18px rgb(0 0 0 / 0.8);
+  }
+  .poster-face :global(.poster-img) {
+    display: block;
+    width: 100%;
+    aspect-ratio: 4 / 5;
+    object-fit: cover;
+    border-radius: inherit;
+  }
+  .poster-meta {
+    position: absolute;
+    left: 10px;
+    top: 10px;
+    display: flex;
+    gap: 6px;
+    align-items: center;
+  }
+  .poster-date {
+    border-radius: 999px;
+    background: var(--color-paper);
+    color: var(--color-ink);
+    padding: 3px 10px;
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+
+  /*
+   * Desktop with a mouse: skewed posters on a gently curved diagonal; lower posters sit in front.
+   * The pointer only ever hits .poster-hit, which keeps the resting shape and z-order. Hover and
+   * focus move .poster-face, which ignores the pointer, so a lifted poster never covers its
+   * neighbours' hit areas and hover switches at the same edge in both directions.
+   */
+  @media (width >= 64rem) and (hover: hover) {
+    .poster-stage {
+      position: relative;
+      height: clamp(600px, 88vh, 860px);
+      margin-top: 0;
+    }
+    .poster-track {
+      --pw: clamp(200px, 15.5vw, 250px);
+      --dx: calc(var(--pw) * 0.42);
+      --dy: calc(var(--pw) * 0.25);
+      --bow: calc(var(--pw) * 0.02);
+      --skew: 15deg;
+      position: absolute;
+      left: 50%;
+      /* The bow drops both ends of the stack, so lift it back to the middle of the stage. */
+      top: calc(50% - var(--pw) * 0.32);
+      display: block;
+      width: 0;
+      height: 0;
+      overflow: visible;
+      padding: 0;
+    }
+    .poster,
+    .poster:nth-child(even) {
+      rotate: none;
+    }
+    .poster {
+      position: absolute;
+      width: var(--pw);
+      left: calc(var(--pw) / -2);
+      top: calc(var(--pw) * -0.625);
+      /* Centered on the stack: the first poster sits low left, the last high right. */
+      --t: calc(var(--i) - (var(--n) - 1) / 2);
+      transform: translate(calc(var(--t) * var(--dx)), calc(var(--t) * var(--dy) * -1 + var(--t) * var(--t) * var(--bow)));
+      z-index: calc(var(--n) - var(--i));
+    }
+    .poster-card {
+      position: relative;
+      pointer-events: none;
+      border-radius: 0;
+    }
+    .poster-card:focus-visible {
+      outline: none;
+    }
+    .poster-hit {
+      display: block;
+      position: absolute;
+      inset: 0;
+      border-radius: 10px;
+      transform: skewY(var(--skew));
+      pointer-events: auto;
+      cursor: pointer;
+    }
+    .poster-face {
+      overflow: visible;
+      border-radius: 10px;
+      background: none;
+      box-shadow: none;
+      isolation: isolate;
+      pointer-events: none;
+      transform: skewY(var(--skew));
+      transition:
+        translate 0.5s var(--ease-out-expo),
+        rotate 0.5s var(--ease-out-expo);
+    }
+    /* Shadows sit on pseudo-elements so hover fades opacity instead of animating box-shadow. */
+    .poster-face::before,
+    .poster-face::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      z-index: -1;
+      border-radius: inherit;
+    }
+    .poster-face::before {
+      box-shadow:
+        -14px 18px 34px -14px rgb(0 0 0 / 0.85),
+        0 0 0 1px rgb(255 255 255 / 0.06);
+    }
+    .poster-face::after {
+      box-shadow:
+        0 48px 60px -24px rgb(0 0 0 / 0.95),
+        0 0 0 3px var(--color-yellow);
+      opacity: 0;
+      transition: opacity 0.3s;
+    }
+    .poster-card:is(:hover, :focus-visible) .poster-face::after {
+      opacity: 1;
+    }
+    .poster-card:is(:hover, :focus-visible) .poster-face {
+      translate: 0 calc(var(--pw) * -0.72);
+      rotate: 10deg;
+    }
+    /* The one or two posters in front of the lifted one step aside, down and left. */
+    .poster:has(+ .poster .poster-card:is(:hover, :focus-visible)) .poster-face {
+      translate: calc(var(--pw) * -0.32) calc(var(--pw) * 0.16);
+    }
+    .poster:has(+ .poster + .poster .poster-card:is(:hover, :focus-visible)) .poster-face {
+      translate: calc(var(--pw) * -0.1) calc(var(--pw) * 0.05);
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .poster .poster-face,
+      .poster .poster-card:is(:hover, :focus-visible) .poster-face {
+        translate: none;
+        rotate: none;
+      }
+    }
+  }
+
+  .chip {
+    display: inline-flex;
+    min-height: 2.75rem;
+    align-items: center;
+    border-radius: 999px;
+    border: 2px solid rgb(243 243 241 / 0.3);
+    padding-inline: 1rem;
+    font-family: var(--font-display);
+    font-weight: 600;
+    font-size: 0.8125rem;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    transition:
+      border-color 0.2s,
+      color 0.2s,
+      background-color 0.2s;
+    cursor: pointer;
+  }
+  .chip:hover {
+    border-color: var(--color-yellow);
+    color: var(--color-yellow);
+  }
+  .chip[hidden] {
+    display: none;
+  }
+  .chip.is-active {
+    border-color: var(--color-yellow);
+    background: var(--color-yellow);
+    color: var(--color-ink);
+  }
+</style>

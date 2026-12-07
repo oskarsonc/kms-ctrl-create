@@ -1,0 +1,26 @@
+---
+/** Small label. Default is the "primer" tag that marks example data. */
+interface Props {
+  variant?: 'example' | 'category' | 'muted';
+  class?: string;
+  title?: string;
+}
+
+const { variant = 'example', class: className, title } = Astro.props;
+const isExample = variant === 'example';
+---
+
+<span
+  class:list={[
+    'label inline-flex items-center rounded-full px-2 py-0.5 text-[0.6875rem] leading-4 whitespace-nowrap',
+    {
+      example: 'border border-dashed border-current bg-yellow/90 text-ink',
+      category: 'bg-ink text-paper',
+      muted: 'border border-current opacity-80',
+    }[variant],
+    className,
+  ]}
+  title={title ?? (isExample ? 'Primer: izmišljen podatek za prototip' : undefined)}
+>
+  <slot>{isExample ? 'primer' : ''}</slot>
+</span>

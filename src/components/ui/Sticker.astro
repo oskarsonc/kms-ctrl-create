@@ -1,0 +1,96 @@
+---
+/**
+ * Die-cut sticker: token color, white outline, soft shadow, slight rotation.
+ * Shapes: pill (default), circle, star, tag.
+ */
+export type StickerColor = 'red' | 'pink' | 'yellow' | 'blue' | 'green' | 'ink' | 'paper';
+
+interface Props {
+  color?: StickerColor;
+  rotate?: number;
+  shape?: 'pill' | 'circle' | 'star' | 'tag';
+  size?: 'sm' | 'md' | 'lg';
+  /** Let long text wrap instead of staying on one line. */
+  wrap?: boolean;
+  class?: string;
+  [attr: `data-${string}`]: unknown;
+}
+
+const { color = 'yellow', rotate = -4, shape = 'pill', size = 'md', wrap = false, class: className, ...rest } = Astro.props;
+
+const fill: Record<StickerColor, string> = {
+  red: 'var(--color-red-aa)',
+  pink: 'var(--color-pink)',
+  yellow: 'var(--color-yellow)',
+  blue: 'var(--color-blue)',
+  green: 'var(--color-green)',
+  ink: 'var(--color-ink)',
+  paper: 'var(--color-paper)',
+};
+const darkText = ['pink', 'yellow', 'green', 'paper'].includes(color);
+const sizes = { sm: 'text-xs px-3 py-1.5', md: 'text-sm px-4 py-2', lg: 'text-lg px-5 py-2.5' };
+const circleSizes = { sm: 'size-20 text-xs', md: 'size-28 text-sm', lg: 'size-36 text-base' };
+// A star's points eat most of its box, so it is larger than a circle and its text stays in the inner half.
+const starSizes = { sm: 'size-24 text-[0.625rem]', md: 'size-32 text-[0.6875rem]', lg: 'size-40 text-sm' };
+---
+
+{
+  shape === 'star' ? (
+    <span
+      class:list={['sticker sticker--star inline-grid place-items-center label', starSizes[size], className]}
+      style={`--sticker-fill:${fill[color]};--sticker-rotate:${rotate}deg;color:${darkText ? 'var(--color-ink)' : 'var(--color-paper)'}`}
+      {...rest}
+    >
+      <svg viewBox="0 0 100 100" aria-hidden="true" class="absolute inset-0 size-full overflow-visible">
+        <path
+          d="M50 2 61 30 92 22 74 48 98 66 66 70 64 98 46 78 22 96 26 66 2 54 30 42 18 14 44 26Z"
+          fill="var(--sticker-fill)"
+          stroke="#fff"
+          stroke-width="6"
+          stroke-linejoin="round"
+          paint-order="stroke"
+        />
+      </svg>
+      <span class="relative max-w-[52%] text-center leading-[1.1] text-balance">
+        <slot />
+      </span>
+    </span>
+  ) : (
+    <span
+      class:list={[
+        'sticker label inline-flex items-center justify-center text-center leading-tight',
+        shape === 'circle' ? ['rounded-full', circleSizes[size]] : sizes[size],
+        shape === 'pill' && 'rounded-full',
+        shape === 'tag' && 'rounded-md',
+        darkText ? 'text-ink' : 'text-paper',
+        wrap && 'sticker--wrap',
+        className,
+      ]}
+      style={`--sticker-fill:${fill[color]};--sticker-rotate:${rotate}deg;background:var(--sticker-fill)`}
+      {...rest}
+    >
+      <slot />
+    </span>
+  )
+}
+
+<style>
+  .sticker {
+    position: relative;
+    rotate: var(--sticker-rotate);
+    white-space: nowrap;
+  }
+  .sticker:not(.sticker--star) {
+    box-shadow:
+      0 0 0 4px #fff,
+      var(--shadow-sticker);
+  }
+  .sticker--wrap {
+    white-space: normal;
+    max-width: calc(100% - 0.75rem);
+  }
+  .sticker--star {
+    filter: drop-shadow(0 6px 8px rgb(14 14 15 / 0.3));
+    white-space: normal;
+  }
+</style>

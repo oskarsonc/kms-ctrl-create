@@ -1,0 +1,15 @@
+---
+import type { CollectionEntry } from 'astro:content';
+import { getImage } from 'astro:assets';
+import type { EventEntry } from '../../lib/content';
+import { eventTimes } from '../../lib/agents/time';
+import { absolute } from '../../lib/agents/model';
+import { eventJsonLd, jsonLdText } from '../../lib/agents/structured';
+interface Props { event: EventEntry; venue: CollectionEntry<'venues'> }
+const { event, venue } = Astro.props;
+const poster = await getImage({ src: event.data.poster, width: 1080, format: 'jpg' });
+const times = eventTimes(event.data.start, event.data.end);
+const data = eventJsonLd({ ...event.data, slug: event.id, body: event.body ?? '', ...times, end: times.end, summary: `${event.data.summary} ${times.when}`, venue: venue.data,
+  url: absolute(`/dogodki/${event.id}`,Astro.site!), calendarUrl: absolute(`/dogodki/${event.id}.ics`,Astro.site!) },Astro.site!,poster.src);
+---
+<script type="application/ld+json" set:html={jsonLdText(data)} />

@@ -1,0 +1,6 @@
+---
+import { breadcrumbJsonLd, jsonLdText } from '../../lib/agents/structured';
+interface Props { items: { name: string; href: string }[] }
+const data = breadcrumbJsonLd(Astro.props.items,Astro.site!);
+---
+<script type="application/ld+json" set:html={jsonLdText(data)} />

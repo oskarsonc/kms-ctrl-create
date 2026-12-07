@@ -1,0 +1,49 @@
+---
+/** Home item 12: where we are. The Maribor diorama mounts inside #kje-smo-3d. */
+import ContactBlock from '../ContactBlock.astro';
+import OpenSign from '../OpenSign.astro';
+import MixedHeadline from '../ui/MixedHeadline.astro';
+import DioramaScene from '../three/DioramaScene.astro';
+---
+
+<section id="kje-smo" data-world="paper" class="py-16 md:py-24">
+  <div class="container-site grid gap-10 lg:grid-cols-[1.05fr_1fr] lg:items-center">
+    <DioramaScene id="kje-smo-3d" />
+    <div class="kje-col">
+      {/* The office sign in front of the title, like an icon (as on /kje-smo). */}
+      <div class="kje-head">
+        <OpenSign size="sm" />
+        <div class="kje-title-cell">
+          <MixedHeadline text="KJE _SMO_" size="lg" class="kje-title" />
+        </div>
+      </div>
+      <ContactBlock class="lg:mt-8" />
+    </div>
+  </div>
+</section>
+
+<style>
+  /* The sign always stays in front of the title. The title takes the rest of the row and shrinks to
+     fit it: "KJE SMO" is about 3em wide. The closed sign ("Odpremo jutri ob 7.30") is the widest. */
+  .kje-head {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    column-gap: 1.25rem;
+  }
+  .kje-title-cell {
+    container-type: inline-size;
+  }
+  .kje-title-cell :global(.kje-title) {
+    font-size: min(clamp(3rem, 10vw, 8rem), 100cqi / 3.05);
+  }
+  /* Stacked (below lg): the sign and title come first, then the map, then hours and contacts. */
+  @media (max-width: 63.99rem) {
+    .kje-col {
+      display: contents;
+    }
+    .kje-head {
+      order: -1;
+    }
+  }
+</style>

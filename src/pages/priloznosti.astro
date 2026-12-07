@@ -1,0 +1,70 @@
+---
+import { getCollection } from 'astro:content';
+import Base from '../layouts/Base.astro';
+import PageHeader from '../components/PageHeader.astro';
+import IdeaForm from '../components/IdeaForm.astro';
+import BreadcrumbJsonLd from '../components/seo/BreadcrumbJsonLd.astro';
+import { getSections } from '../lib/content';
+
+const opportunities = await getCollection('opportunities');
+const sections = await getSections();
+const kindLabel = { aktivist: 'Aktivist', ideja: 'Ideja', sekcija: 'Sekcija', razpis: 'Razpis' } as const;
+const kindColor = { aktivist: 'bg-(--color-red-aa) text-paper', ideja: 'bg-yellow', sekcija: 'bg-blue text-paper', razpis: 'bg-green' } as const;
+---
+
+<Base title="Priložnosti" description="Postani aktivist, predlagaj idejo za dogodek, pridruži se sekciji ali kandidiraj v organe kluba.">
+  <BreadcrumbJsonLd slot="head" items={[{ name: 'Priložnosti', href: '/priloznosti' }]} />
+  <PageHeader
+    headline="TVOJA _PRILOŽNOST_"
+    lead="Imaš ustvarjalno žilico, rad_a organiziraš ali bi rad_a le predlagal_a dogodek? V KMŠ je prostor zate."
+  />
+
+  <section class="pb-16">
+    <ul class="container-site grid gap-6 md:grid-cols-2">
+      {
+        opportunities.map((o) => (
+          <li id={o.id} class:list={['relative flex flex-col rounded-(--radius-frame) p-6 md:p-8', kindColor[o.data.kind]]}>
+            <span class="label text-xs opacity-80">{kindLabel[o.data.kind]}</span>
+            <h2 class="display-heavy mt-2 text-5xl">{o.data.title}</h2>
+            <p class="mt-4 flex-1 text-lg">{o.data.summary}</p>
+            <a href={o.data.cta.href} class="label mt-6 inline-flex min-h-12 w-fit items-center rounded-full bg-ink px-5 text-sm text-paper hover:bg-paper hover:text-ink">
+              {o.data.cta.label} →
+            </a>
+          </li>
+        ))
+      }
+    </ul>
+  </section>
+
+  <section id="ideja" data-world="ink" class="py-16 md:py-24">
+    <div class="container-site grid gap-10 lg:grid-cols-2">
+      <div>
+        <h2 class="display-heavy text-[clamp(2.5rem,7vw,5rem)]">Ustvari dogodek po svojih željah</h2>
+        <p class="mt-4 max-w-[50ch] text-lg text-paper/80">
+          Zaupaj nam idejo za dogodek, ki bi se ga rad_a udeležil_a, in jo bomo poskusili uresničiti. Prej ko nam jo napišeš, prej se je
+          lahko lotimo.
+        </p>
+      </div>
+      <div class="rounded-(--radius-frame) bg-paper p-6 text-ink md:p-8">
+        <IdeaForm />
+      </div>
+    </div>
+  </section>
+
+  <section id="sekcije" class="py-16 md:py-24">
+    <div class="container-site">
+      <h2 class="display-heavy text-[clamp(2.5rem,7vw,5rem)]">Sekcije</h2>
+      <ul class="mt-8 grid gap-4 md:grid-cols-2">
+        {
+          sections.map(({ section, lead }) => (
+            <li class="rounded-(--radius-frame) border-2 border-ink bg-white p-6">
+              <h3 class="text-xl font-semibold">{section.data.name}</h3>
+              <p class="mt-1 text-ink/70">{section.data.description}</p>
+              {lead && <p class="mt-3 text-sm">Vodja: <strong>{lead.data.name}</strong></p>}
+            </li>
+          ))
+        }
+      </ul>
+    </div>
+  </section>
+</Base>

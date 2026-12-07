@@ -1,0 +1,131 @@
+---
+/**
+ * "Naslednji dogodek" panel with a countdown. The server shows the first of `events`; the page's
+ * script calls fillNext() (src/scripts/upcoming.ts) to show the first one that has not ended yet.
+ * It is a ticket with a big red date tile: paper on the home page's ink section, white on the events page.
+ */
+import type { EventEntry } from '../../lib/content';
+import { dateTile, formatDateRange } from '../../lib/format';
+import type { NextItem } from '../../scripts/upcoming';
+import Countdown from '../Countdown.astro';
+import Button from '../ui/Button.astro';
+import Tag from '../ui/Tag.astro';
+
+interface Props {
+  /** Upcoming events at build time, soonest first. */
+  events: EventEntry[];
+  variant: 'home' | 'page';
+  id?: string;
+}
+
+const { events, variant, id } = Astro.props;
+const [next] = events;
+const list: NextItem[] = events.map((e) => ({
+  id: e.id,
+  title: e.data.title,
+  when: formatDateRange(e.data.start, e.data.end),
+  ...dateTile(e.data.start),
+  start: e.data.start.toISOString(),
+  ends: (e.data.end ?? e.data.start).toISOString(),
+  example: e.data.example,
+}));
+const json = JSON.stringify(list).replace(/</g, '\\u003c');
+const Heading = variant === 'home' ? 'h3' : 'h2';
+const headingId = id ? `${id}-title` : undefined;
+---
+
+{
+  next && (
+    <div
+      id={id}
+      data-next-event
+      data-next-id={next.id}
+      class:list={[
+        'next-ticket relative z-10 grid gap-6 rounded-(--radius-frame) p-5 text-ink sm:grid-cols-[auto_1fr] md:gap-8 md:p-8 lg:grid-cols-[auto_1fr_auto] lg:items-center',
+        variant === 'home' ? 'next-ticket--home mt-16 bg-paper md:mt-24' : 'next-ticket--page bg-white',
+      ]}
+    >
+      <script is:inline type="application/json" data-next-list set:html={json} />
+      <p class="next-date" aria-hidden="true">
+        <span class="next-date-weekday" data-next-weekday>{list[0].weekday}</span>
+        <span class="next-date-day" data-next-day>{list[0].day}</span>
+        <span class="next-date-month" data-next-month>{list[0].month}</span>
+      </p>
+      <div class="next-body">
+        <p class="label flex items-center gap-2 text-sm text-(--color-red-aa)">
+          Naslednji dogodek
+          <span data-next-example hidden={!next.data.example}>
+            <Tag />
+          </span>
+        </p>
+        <Heading id={headingId} class="display-heavy mt-3 text-[clamp(2.5rem,6vw,4.5rem)] text-balance">
+          <a href={`/dogodki/${next.id}`} class="hover:text-(--color-red-aa)" data-next-link data-next-title>
+            {next.data.title}
+          </a>
+        </Heading>
+        <p class="mt-3 text-lg font-semibold first-letter:uppercase" data-next-when>
+          {list[0].when}
+        </p>
+      </div>
+      <div class="grid gap-5 sm:col-span-2 lg:col-span-1 lg:justify-items-end">
+        <Countdown start={next.data.start} />
+        <Button href={`/dogodki/${next.id}`} data-next-link>
+          Podrobnosti
+        </Button>
+      </div>
+    </div>
+  )
+}
+
+<style>
+  /* Home: paper on the ink section, with a white edge. Events page: white on paper, inked like the stickers. */
+  .next-ticket--home {
+    box-shadow:
+      0 0 0 3px #fff,
+      0 24px 50px -24px rgb(0 0 0 / 0.8);
+  }
+  .next-ticket--page {
+    border: 2px solid var(--color-ink);
+    box-shadow: 5px 6px 0 var(--color-ink);
+  }
+  /* The date tile: a red sticker, slightly turned, with a dashed tear line after it. */
+  .next-date {
+    display: grid;
+    justify-items: center;
+    align-content: center;
+    width: max-content;
+    min-width: 7.5rem;
+    padding: 0.9rem 1.1rem 0.8rem;
+    border-radius: 0.9rem;
+    background: var(--color-red-aa, var(--color-red));
+    color: var(--color-paper);
+    font-family: var(--font-display);
+    font-stretch: 62%;
+    text-transform: uppercase;
+    line-height: 0.85;
+    rotate: -3deg;
+    box-shadow: 3px 4px 0 var(--color-ink);
+  }
+  .next-date-weekday,
+  .next-date-month {
+    font-stretch: 100%;
+    font-weight: 700;
+    font-size: 0.8125rem;
+    letter-spacing: 0.08em;
+  }
+  .next-date-day {
+    margin-block: 0.15rem 0.1rem;
+    font-weight: 900;
+    font-size: clamp(3.75rem, 7vw, 5.5rem);
+  }
+  @media (width >= 40rem) {
+    .next-body {
+      padding-left: 2rem;
+      border-left: 2px dashed rgb(14 14 15 / 0.25);
+    }
+  }
+  [data-next-event][hidden],
+  [data-next-example][hidden] {
+    display: none;
+  }
+</style>

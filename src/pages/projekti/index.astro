@@ -1,0 +1,33 @@
+---
+import { Image } from 'astro:assets';
+import Base from '../../layouts/Base.astro';
+import PageHeader from '../../components/PageHeader.astro';
+import BreadcrumbJsonLd from '../../components/seo/BreadcrumbJsonLd.astro';
+import { getFormats } from '../../lib/content';
+import { CATEGORY_LABELS, STICKER_BG } from '../../lib/format';
+
+const formats = await getFormats();
+---
+
+<Base title="Projekti" description="Ftrgatev, Koncerti v Pisarni, Stand UP, KMŠ Kreativa, KMŠ Ski in drugi projekti, ki se ponavljajo vsako leto.">
+  <BreadcrumbJsonLd slot="head" items={[{ name: 'Projekti', href: '/projekti' }]} />
+  <PageHeader headline="NAŠI _PROJEKTI_" lead="Projekti, ki se vračajo vsako leto. Vsak ima svojo ekipo, svoje ljudi in svoje fotke." />
+  <section class="pb-16 md:pb-24">
+    <ul class="container-site grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+      {
+        formats.map((f, i) => (
+          <li class="relative overflow-hidden rounded-(--radius-frame) border-2 border-ink bg-white">
+            <Image src={f.data.photos[0]} alt="" widths={[400, 640]} sizes="(max-width: 640px) 92vw, 420px" loading={i < 3 ? 'eager' : 'lazy'} class="aspect-[4/3] w-full object-cover" />
+            <div class="p-5">
+              <span class:list={['label inline-block rounded-full px-3 py-1 text-[0.6875rem]', STICKER_BG[f.data.color]]}>{CATEGORY_LABELS[f.data.category]}</span>
+              <h2 class="display-heavy mt-3 text-4xl">
+                <a href={`/projekti/${f.id}`} class="after:absolute after:inset-0">{f.data.name}</a>
+              </h2>
+              <p class="mt-1 text-ink/70">{f.data.tagline}</p>
+            </div>
+          </li>
+        ))
+      }
+    </ul>
+  </section>
+</Base>

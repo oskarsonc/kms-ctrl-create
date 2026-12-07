@@ -1,0 +1,71 @@
+---
+import Base from '../layouts/Base.astro';
+import Clanstvo from '../components/home/Clanstvo.astro';
+import Tag from '../components/ui/Tag.astro';
+import BreadcrumbJsonLd from '../components/seo/BreadcrumbJsonLd.astro';
+import { site } from '../data/site';
+
+const steps = [
+  { title: 'Preveri pogoje', text: `${site.eligibility[0]}. ${site.eligibility[1]}.` },
+  { title: 'Izpolni prijavnico', text: 'Spletna prijavnica na portalu študentskih klubov vzame dve minuti.' },
+  { title: 'Uživaj v ugodnostih', text: 'Pridi na prvi dogodek, spoznaj ekipo in se oglasi v Pisarni na Vetrinjski 30.' },
+];
+const colors = ['bg-yellow text-ink', 'bg-pink text-ink', 'bg-green text-ink', 'bg-blue text-paper'];
+---
+
+<Base title="Članstvo" description="Postani član Kluba mariborskih študentov: pogoji, koraki in ugodnosti. Prijavnica je na spletu.">
+  <BreadcrumbJsonLd slot="head" items={[{ name: 'Članstvo', href: '/clanstvo' }]} />
+  {/* The top is the home page's membership block: words, conditions and the join button left, the card right. */}
+  <Clanstvo page />
+
+  {/* Steps and benefits side by side on one dark band, so the page stays short. */}
+  <section id="pogoji" data-world="ink" class="py-16 md:py-24">
+    <div class="container-site grid gap-14 lg:grid-cols-[0.9fr_1.1fr] lg:gap-16">
+      <div>
+        <h2 class="display-heavy text-[clamp(2.5rem,6vw,4.5rem)]">Trije koraki</h2>
+        <ol class="mt-8 border-b border-paper/20">
+          {
+            steps.map((s, i) => (
+              <li class="grid grid-cols-[3.5rem_1fr] gap-x-4 border-t border-paper/20 py-5">
+                <span class="display-heavy text-6xl text-(--color-red-aa)">{i + 1}</span>
+                <div>
+                  <h3 class="text-xl font-semibold">{s.title}</h3>
+                  <p class="mt-1 text-paper/75">{s.text}</p>
+                  {
+                    i === 1 && (
+                      <a href={site.joinUrl} target="_blank" rel="noopener" class="ink-link mt-2 inline-block font-semibold">
+                        Odpri prijavnico <span aria-hidden="true">↗</span>
+                      </a>
+                    )
+                  }
+                </div>
+              </li>
+            ))
+          }
+        </ol>
+        <p class="mt-6 max-w-[60ch] text-sm text-paper/70">
+          V društvu poskrbimo tako za študente kot dijake. Včlaniš se lahko, če izpolnjuješ oba pogoja iz prvega koraka.
+        </p>
+      </div>
+
+      <div id="ugodnosti">
+        <div class="flex flex-wrap items-center gap-3">
+          <h2 class="display-heavy text-[clamp(2.5rem,6vw,4.5rem)]">Ugodnosti</h2>
+          <Tag />
+        </div>
+        <p class="mt-2 text-sm text-paper/70">Seznam ugodnosti na stari strani ne obstaja. Spodaj so primeri, ki jih klub lahko potrdi ali zamenja.</p>
+        <ul class="mt-8 grid gap-5 sm:grid-cols-2">
+          {
+            site.benefits.map((b, i) => (
+              <li class:list={['relative rounded-(--radius-frame) p-6', colors[i % colors.length]]} style={`rotate:${i % 2 ? 1.5 : -1.5}deg`}>
+                {b.example && <Tag class="absolute top-4 right-4" />}
+                <h3 class="display-heavy pr-16 text-3xl">{b.title}</h3>
+                <p class="mt-3">{b.description}</p>
+              </li>
+            ))
+          }
+        </ul>
+      </div>
+    </div>
+  </section>
+</Base>

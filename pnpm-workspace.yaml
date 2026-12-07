@@ -1,0 +1,8 @@
+# Only resolve package versions that are at least 14 days old.
+minimumReleaseAge: 20160
+allowBuilds:
+  esbuild: true
+  sharp: true
+  workerd: true
+overrides:
+  '@cloudflare/vite-plugin': 1.65.0

@@ -1,0 +1,44 @@
+---
+/** Link or button. `primary` is the red CTA, `ghost` is outlined, `ink` is solid black. */
+interface Props {
+  href?: string;
+  variant?: 'primary' | 'ghost' | 'ink' | 'paper';
+  size?: 'md' | 'lg';
+  type?: 'button' | 'submit';
+  external?: boolean;
+  class?: string;
+  [attr: string]: unknown;
+}
+
+const { href, variant = 'primary', size = 'md', type = 'button', external = false, class: className, ...rest } = Astro.props;
+
+const classes = [
+  'btn label inline-flex items-center justify-center gap-2 rounded-full border-2 text-center transition-[scale,background-color,border-color,color] duration-200 ease-out-expo active:scale-[0.97]',
+  size === 'lg' ? 'min-h-14 px-7 text-base' : 'min-h-12 px-5 text-sm',
+  {
+    primary: 'border-(--color-red-aa) bg-(--color-red-aa) text-paper hover:bg-ink hover:border-ink',
+    ghost: 'border-current bg-transparent hover:bg-ink hover:text-paper hover:border-ink',
+    ink: 'border-ink bg-ink text-paper hover:bg-(--color-red-aa) hover:border-(--color-red-aa)',
+    paper: 'border-paper bg-paper text-ink hover:bg-yellow hover:border-yellow',
+  }[variant],
+  className,
+];
+const externalAttrs = external ? { target: '_blank', rel: 'noopener' } : {};
+// Primary CTAs pull toward the cursor on desktop (src/scripts/magnetic.ts).
+const magnetic = variant === 'primary' ? { 'data-magnetic': '' } : {};
+---
+
+{
+  href ? (
+    <a href={href} class:list={classes} {...externalAttrs} {...magnetic} {...rest}>
+      <span class="btn-inner">
+        <slot />
+        {external && <span aria-hidden="true">↗</span>}
+      </span>
+    </a>
+  ) : (
+    <button type={type} class:list={classes} {...magnetic} {...rest}>
+      <span class="btn-inner"><slot /></span>
+    </button>
+  )
+}

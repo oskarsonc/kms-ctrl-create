@@ -1,0 +1,5 @@
+---
+import { markdownPath, pagePath } from '../../lib/agents/model';
+const path = pagePath(Astro.url.pathname);
+---
+{!['/404', '/404.html'].includes(path) && <link rel="alternate" type="text/markdown" href={new URL(markdownPath(path), Astro.site)} />}

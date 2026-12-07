@@ -1,0 +1,20 @@
+---
+/** Home item 11: latest three news posts. */
+import { getNews } from '../../lib/content';
+import MixedHeadline from '../ui/MixedHeadline.astro';
+import NewsCard from '../NewsCard.astro';
+
+const news = await getNews(3);
+---
+
+<section id="novice" data-world="paper" class="py-16 md:py-24">
+  <div class="container-site">
+    <div class="flex flex-wrap items-end justify-between gap-4">
+      <MixedHeadline text="NOVICE" size="lg" />
+      <a href="/novice" class="ink-link label text-sm">Vse novice</a>
+    </div>
+    <div class="mt-8 grid gap-4 md:grid-cols-3">
+      {news.map((post) => <NewsCard post={post} />)}
+    </div>
+  </div>
+</section>

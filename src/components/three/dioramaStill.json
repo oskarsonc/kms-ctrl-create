@@ -1,0 +1,78 @@
+{
+  "pin": {
+    "x": 47.86,
+    "y": 66.78
+  },
+  "labels": {
+    "stolnica": {
+      "x": 63.35,
+      "y": 57.56,
+      "lift": 15,
+      "crowded": false,
+      "below": false
+    },
+    "grad": {
+      "x": 48.77,
+      "y": 78.83,
+      "lift": 0,
+      "crowded": false,
+      "below": true
+    },
+    "rotovz": {
+      "x": 55.36,
+      "y": 53.49,
+      "lift": 16,
+      "crowded": false,
+      "below": false
+    },
+    "vodni": {
+      "x": 37.48,
+      "y": 51.07,
+      "lift": 12,
+      "crowded": false,
+      "below": false
+    },
+    "zidovski": {
+      "x": 39.16,
+      "y": 53.03,
+      "lift": 0,
+      "crowded": false,
+      "below": false
+    },
+    "sodni": {
+      "x": 71.64,
+      "y": 43.51,
+      "lift": 0,
+      "crowded": false,
+      "below": false
+    },
+    "trta": {
+      "x": 58.54,
+      "y": 47.84,
+      "lift": 8,
+      "crowded": false,
+      "below": false
+    },
+    "sng": {
+      "x": 70.83,
+      "y": 64.09,
+      "lift": 0,
+      "crowded": false,
+      "below": false
+    },
+    "narodni": {
+      "x": 34.87,
+      "y": 59.56,
+      "lift": 0,
+      "crowded": false,
+      "below": false
+    },
+    "univerza": {
+      "x": 71.31,
+      "y": 58.96,
+      "lift": 0,
+      "crowded": false,
+      "below": false
+    }
+  }
+}

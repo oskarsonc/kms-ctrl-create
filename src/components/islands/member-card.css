@@ -1,0 +1,452 @@
+/* Member card generator. Tilt and shine come from --rx, --ry, --mx, --my set by the island. */
+.mcg {
+  display: grid;
+  gap: 2rem;
+}
+.mcg-stage {
+  position: relative;
+  perspective: 1100px;
+  padding-block: 0.5rem;
+}
+.mcg-card {
+  --rx: 0deg;
+  --ry: 0deg;
+  --mx: 50%;
+  --my: 50%;
+  width: min(100%, 440px);
+  margin-inline: auto;
+  aspect-ratio: 1.586;
+  transform: rotate(-3deg) rotateX(var(--rx)) rotateY(var(--ry));
+  transform-style: preserve-3d;
+  touch-action: pan-y;
+  container-type: inline-size;
+}
+.mcg-face {
+  position: relative;
+  height: 100%;
+  overflow: hidden;
+  border-radius: 22px;
+  background: var(--color-ink);
+  color: var(--color-paper);
+  padding: 6.5cqi 7cqi;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  box-shadow:
+    0 30px 50px -22px rgb(14 14 15 / 0.65),
+    inset 0 0 0 1px rgb(255 255 255 / 0.08);
+  isolation: isolate;
+}
+.mcg-glow {
+  position: absolute;
+  z-index: -1;
+  width: 70cqi;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  filter: blur(28px);
+}
+.mcg-glow--red {
+  top: -38cqi;
+  right: -22cqi;
+  background: rgb(227 36 27 / 0.85);
+}
+.mcg-glow--blue {
+  bottom: -42cqi;
+  left: -20cqi;
+  background: rgb(43 89 255 / 0.6);
+}
+.mcg-top,
+.mcg-bottom {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+}
+.mcg-logo {
+  height: 12cqi;
+  width: auto;
+}
+.mcg-kind,
+.mcg-bottom,
+.mcg-school {
+  font-family: var(--font-display);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  font-size: max(11px, 3cqi);
+}
+.mcg-kind,
+.mcg-school {
+  color: rgb(243 243 241 / 0.75);
+}
+.mcg-name {
+  font-family: var(--font-display);
+  font-stretch: 62%;
+  font-weight: 900;
+  text-transform: uppercase;
+  line-height: 0.9;
+  font-size: 11cqi;
+  overflow-wrap: anywhere;
+}
+.mcg-school {
+  display: flex;
+  align-items: center;
+  gap: 2.4cqi;
+  min-height: 7cqi;
+  margin-top: 0.6em;
+}
+.mcg-school-text {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+  line-height: 1.2;
+}
+/* The faculty sticker that lands on the card. */
+.mcg-badge {
+  flex: none;
+  display: inline-block;
+  border-radius: 999px;
+  padding: 0.28em 0.7em 0.22em;
+  background: var(--fill);
+  color: var(--on);
+  box-shadow:
+    0 0 0 max(2px, 0.6cqi) #fff,
+    0 4px 10px -2px rgb(0 0 0 / 0.5);
+  rotate: -4deg;
+  font-stretch: 62%;
+  font-weight: 900;
+  font-size: max(15px, 4.6cqi);
+  letter-spacing: 0.01em;
+  line-height: 1;
+  white-space: nowrap;
+}
+.mcg-bottom strong {
+  color: var(--color-yellow);
+  font-variant-numeric: tabular-nums;
+}
+.mcg-holo,
+.mcg-shine {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+/* Rainbow foil that slides with the tilt angle. */
+.mcg-holo {
+  background: linear-gradient(
+    115deg,
+    transparent 20%,
+    rgb(255 122 195 / 0.55) 32%,
+    rgb(255 212 0 / 0.5) 40%,
+    rgb(47 210 122 / 0.45) 48%,
+    rgb(43 89 255 / 0.55) 56%,
+    transparent 70%
+  );
+  background-size: 250% 250%;
+  background-position: var(--mx) var(--my);
+  mix-blend-mode: color-dodge;
+  opacity: 0.55;
+}
+.mcg-shine {
+  background: radial-gradient(circle at var(--mx) var(--my), rgb(255 255 255 / 0.4), transparent 42%);
+  mix-blend-mode: overlay;
+}
+.mcg-tilt {
+  display: block;
+  margin: 1.25rem auto 0;
+  min-height: 2.75rem;
+  border-radius: 999px;
+  border: 2px solid var(--color-ink);
+  padding-inline: 1rem;
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 0.8125rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.mcg-form {
+  display: grid;
+  gap: 1rem;
+}
+.mcg-form label {
+  display: grid;
+  gap: 0.375rem;
+}
+.mcg-form label > span {
+  font-family: var(--font-display);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  font-size: 0.75rem;
+}
+.mcg-form input {
+  min-height: 3.25rem;
+  width: 100%;
+  border-radius: 16px;
+  border: 2px solid var(--color-ink);
+  background: #fff;
+  padding-inline: 1rem;
+  font-size: 1rem;
+}
+.mcg-form input:focus {
+  border-color: var(--color-red);
+  outline: none;
+}
+.mcg-form input:focus-visible {
+  outline: 3px solid var(--color-blue);
+  outline-offset: 2px;
+}
+.mcg-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1.25rem;
+  margin-top: 0.25rem;
+}
+.mcg-save {
+  min-height: 3.25rem;
+  border-radius: 999px;
+  background: var(--color-ink);
+  color: var(--color-paper);
+  padding-inline: 1.5rem;
+  font-family: var(--font-display);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  transition:
+    background-color 0.2s,
+    scale 0.2s;
+}
+.mcg-save:hover {
+  background: var(--color-red);
+}
+.mcg-save:active {
+  scale: 0.97;
+}
+.mcg-save:disabled {
+  opacity: 0.6;
+}
+.mcg-status {
+  min-height: 1.25rem;
+  font-size: 0.875rem;
+}
+.mcg-note {
+  font-size: 0.8125rem;
+  color: rgb(14 14 15 / 0.65);
+}
+
+/* Phones: the card stays on top, near the section heading, so it is seen first; the form and
+   "Shrani za story" follow it. */
+@media (width < 48rem) {
+  .mcg {
+    gap: 1rem;
+  }
+  .mcg-form {
+    display: contents;
+  }
+  .mcg-stage {
+    margin-block: 0.25rem 0.75rem;
+  }
+  .mcg-actions,
+  .mcg-status,
+  .mcg-note {
+    order: 2;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mcg-card {
+    transform: rotate(-3deg);
+  }
+}
+
+/* Faculty picker: a radio group of die-cut stickers with a search box. */
+[data-tone='red'] { --fill: var(--color-red-aa); --on: var(--color-paper); }
+[data-tone='pink'] { --fill: var(--color-pink); --on: var(--color-ink); }
+[data-tone='yellow'] { --fill: var(--color-yellow); --on: var(--color-ink); }
+[data-tone='blue'] { --fill: var(--color-blue); --on: var(--color-paper); }
+[data-tone='green'] { --fill: var(--color-green); --on: var(--color-ink); }
+[data-tone='ink'] { --fill: var(--color-ink); --on: var(--color-paper); }
+
+.fp {
+  display: grid;
+  gap: 0.625rem;
+}
+.fp-label {
+  font-family: var(--font-display);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  font-size: 0.75rem;
+}
+.fp-wall {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.9rem 0.75rem;
+  padding: 0.85rem 0.35rem 0.5rem;
+}
+.fp-sticker {
+  position: relative;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-width: 3.25rem;
+  min-height: 3rem;
+  padding: 0.5rem 1rem 0.4rem;
+  border-radius: 999px;
+  background: var(--fill);
+  color: var(--on);
+  box-shadow:
+    0 0 0 3px #fff,
+    var(--shadow-sticker);
+  rotate: var(--tilt);
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    rotate 0.3s var(--ease-out-expo),
+    translate 0.3s var(--ease-out-expo),
+    scale 0.3s var(--ease-out-expo),
+    box-shadow 0.3s var(--ease-out-expo);
+}
+.fp-sticker[hidden] {
+  display: none;
+}
+.fp-short {
+  font-family: var(--font-display);
+  font-stretch: 62%;
+  font-weight: 900;
+  text-transform: uppercase;
+  font-size: 1.5rem;
+  line-height: 1;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+}
+/* Full names are read by screen readers, and shown when a search leaves only a few stickers. */
+.fp-full {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.fp-sticker--other {
+  background: transparent;
+  color: var(--color-ink);
+  box-shadow: inset 0 0 0 2px var(--color-ink);
+  border: 0;
+  outline: 2px dashed transparent;
+}
+.fp-sticker--other .fp-short {
+  font-size: 1.25rem;
+}
+@media (hover: hover) {
+  .fp-sticker:hover {
+    rotate: 0deg;
+    translate: 0 -3px;
+    scale: 1.07;
+    box-shadow:
+      0 0 0 3px #fff,
+      0 14px 22px -8px rgb(14 14 15 / 0.45);
+  }
+  .fp-sticker--other:hover {
+    background: var(--color-yellow);
+    box-shadow: inset 0 0 0 2px var(--color-ink);
+  }
+}
+.fp-sticker:focus-visible {
+  outline: 3px solid var(--color-blue);
+  outline-offset: 5px;
+  border-radius: 999px;
+  rotate: 0deg;
+}
+.fp-sticker:active {
+  scale: 0.94;
+}
+.fp-sticker[aria-checked='true'] {
+  rotate: 0deg;
+  scale: 1.1;
+  box-shadow:
+    0 0 0 3px #fff,
+    0 0 0 6px var(--color-ink),
+    var(--shadow-sticker);
+  z-index: 1;
+}
+.fp-sticker--other[aria-checked='true'] {
+  background: var(--color-yellow);
+  box-shadow:
+    inset 0 0 0 2px var(--color-ink),
+    0 0 0 3px #fff,
+    0 0 0 6px var(--color-ink);
+}
+.fp-check {
+  position: absolute;
+  top: -0.7rem;
+  right: -0.7rem;
+  display: grid;
+  place-items: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  border-radius: 999px;
+  background: var(--color-green);
+  color: var(--color-ink);
+  box-shadow: 0 0 0 2px #fff;
+  font-size: 0.8rem;
+  font-weight: 800;
+  rotate: 8deg;
+}
+.fp-caption {
+  min-height: 2.6em;
+  font-size: 0.875rem;
+  line-height: 1.3;
+  color: rgb(14 14 15 / 0.75);
+}
+.fp-caption strong {
+  margin-right: 0.35em;
+  font-family: var(--font-display);
+  font-weight: 800;
+  color: var(--color-ink);
+}
+.mcg-form .fp-other {
+  margin-top: -0.25rem;
+}
+
+/* The copy of a picked sticker in flight; FacultyPicker sets its box and animates transform. */
+.fp-ghost {
+  position: absolute;
+  z-index: 200;
+  margin: 0;
+  rotate: none;
+  scale: none;
+  translate: none;
+  transition: none;
+  pointer-events: none;
+}
+
+@media (width < 30rem) {
+  .fp-wall {
+    gap: 0.75rem 0.55rem;
+  }
+  .fp-sticker {
+    min-width: 2.85rem;
+    min-height: 2.75rem;
+    padding: 0.4rem 0.75rem 0.32rem;
+  }
+  .fp-short {
+    font-size: 1.2rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fp-sticker {
+    transition: none;
+  }
+  .fp-sticker:hover {
+    translate: none;
+    scale: none;
+  }
+}

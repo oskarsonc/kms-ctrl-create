@@ -1,0 +1,162 @@
+---
+/**
+ * Live countdown to an event start: days, hours, minutes, seconds. It stays hidden without JS
+ * (the date next to it says the same thing) and ticks once a second in the browser.
+ */
+interface Props {
+  start: Date;
+  class?: string;
+}
+
+const { start, class: className } = Astro.props;
+const units = [
+  { key: 'd', label: 'dni' },
+  { key: 'h', label: 'ur' },
+  { key: 'm', label: 'min' },
+  { key: 's', label: 'sek' },
+];
+---
+
+<div
+  class:list={['countdown', className]}
+  data-countdown={start.toISOString()}
+  hidden
+  role="timer"
+  aria-label="Odštevanje do začetka"
+>
+  {
+    units.map((u) => (
+      <>
+        {(u.key === 'm' || u.key === 's') && (
+          <span class="countdown-colon" aria-hidden="true">
+            :
+          </span>
+        )}
+        <div class:list={['countdown-cell', u.key === 'd' && 'countdown-cell--days']}>
+          <span class="countdown-num" data-unit={u.key}>
+            00
+          </span>
+          <span class="countdown-label">{u.label}</span>
+        </div>
+      </>
+    ))
+  }
+  <p class="countdown-now" hidden>Zdaj!</p>
+</div>
+
+<script>
+  import { onPage } from '../lib/motion';
+
+  onPage(() => {
+    const boxes = [...document.querySelectorAll<HTMLElement>('[data-countdown]')];
+    if (!boxes.length) return;
+    const render = () => {
+      const now = Date.now();
+      boxes.forEach((box) => {
+        const left = Math.max(0, new Date(box.dataset.countdown!).getTime() - now);
+        const parts = {
+          d: Math.floor(left / 86_400_000),
+          h: Math.floor(left / 3_600_000) % 24,
+          m: Math.floor(left / 60_000) % 60,
+          s: Math.floor(left / 1000) % 60,
+        };
+        box.querySelectorAll<HTMLElement>('[data-unit]').forEach((el) => {
+          const text = String(parts[el.dataset.unit as keyof typeof parts]).padStart(2, '0');
+          if (el.textContent !== text) el.textContent = text;
+        });
+        const now_ = box.querySelector<HTMLElement>('.countdown-now');
+        if (now_) now_.hidden = left > 0;
+      });
+    };
+    render();
+    boxes.forEach((box) => (box.hidden = false));
+    const timer = setInterval(render, 1000);
+    // The next-event panel can switch to a later event (src/scripts/upcoming.ts).
+    const retarget = new MutationObserver(render);
+    boxes.forEach((box) => retarget.observe(box, { attributeFilter: ['data-countdown'] }));
+    return () => {
+      clearInterval(timer);
+      retarget.disconnect();
+    };
+  });
+</script>
+
+<style>
+  .countdown {
+    position: relative;
+    display: grid;
+    /* Days, then a clock: hours : minutes : seconds. */
+    grid-template-columns: minmax(0, 1fr) 0.75rem minmax(0, 1fr) auto minmax(0, 1fr) auto minmax(0, 1fr);
+    gap: 0.4rem;
+    max-width: 27rem;
+    /* The colons share the numbers' size and top padding, so they sit in line with the digits. */
+    --cd-num: clamp(2.25rem, 5vw, 3.5rem);
+    --cd-pad-top: 0.75rem;
+  }
+  .countdown[hidden] {
+    display: none;
+  }
+  .countdown-cell {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    border-radius: 16px;
+    padding: var(--cd-pad-top) 0.4rem 0.6rem;
+    background: #fff;
+    box-shadow: inset 0 0 0 2px var(--color-ink);
+  }
+  /* The days stand apart from the clock: another colour and more room after them. */
+  .countdown-cell--days + .countdown-cell {
+    grid-column: 3;
+  }
+  .countdown-cell--days {
+    background: var(--color-red);
+    color: #fff;
+    box-shadow: none;
+  }
+  .countdown-cell--days .countdown-label {
+    opacity: 0.9;
+  }
+  .countdown-colon {
+    align-self: start;
+    padding-top: var(--cd-pad-top);
+    font-family: var(--font-display);
+    font-stretch: 62%;
+    font-weight: 900;
+    font-size: var(--cd-num);
+    line-height: 0.9;
+  }
+  .countdown-num {
+    font-family: var(--font-display);
+    font-stretch: 62%;
+    font-weight: 900;
+    font-size: var(--cd-num);
+    line-height: 0.9;
+    font-variant-numeric: tabular-nums;
+  }
+  .countdown-label {
+    font-family: var(--font-display);
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    font-size: 0.6875rem;
+    opacity: 0.7;
+  }
+  .countdown-now {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    border-radius: 16px;
+    background: var(--color-red);
+    color: var(--color-paper);
+    font-family: var(--font-display);
+    font-stretch: 62%;
+    font-weight: 900;
+    font-size: 2.5rem;
+    text-transform: uppercase;
+  }
+  .countdown-now[hidden] {
+    display: none;
+  }
+</style>

@@ -1,0 +1,38 @@
+---
+import { getCollection, render, type CollectionEntry } from 'astro:content';
+import Base from '../../layouts/Base.astro';
+import Button from '../../components/ui/Button.astro';
+import BreadcrumbJsonLd from '../../components/seo/BreadcrumbJsonLd.astro';
+import { formatLongDate } from '../../lib/format';
+
+export async function getStaticPaths() {
+  const news = await getCollection('news');
+  return news.map((post) => ({ params: { slug: post.id }, props: { post } }));
+}
+
+interface Props {
+  post: CollectionEntry<'news'>;
+}
+
+const { post } = Astro.props;
+const { Content } = await render(post);
+const d = post.data;
+---
+
+<Base title={d.title} description={d.summary} type="article">
+  <BreadcrumbJsonLd slot="head" items={[{ name: 'Novice', href: '/novice' }, { name: d.title, href: `/novice/${post.id}` }]} />
+  <article class="py-10 md:py-16">
+    <div class="container-site max-w-3xl">
+      <a href="/novice" class="label text-sm text-(--color-red-aa)">← Novice</a>
+      <time class="label mt-6 block text-sm text-ink/60" datetime={d.date.toISOString()}>{formatLongDate(d.date)}</time>
+      <h1 class="mt-2 text-[clamp(2rem,5vw,3.25rem)] leading-tight font-semibold text-balance">{d.title}</h1>
+      <p class="mt-6 rounded-(--radius-frame) bg-white p-5 text-lg">{d.summary}</p>
+      <div class="prose-kms mt-8 text-lg leading-relaxed">
+        <Content />
+      </div>
+      <div class="mt-10">
+        <Button href={d.sourceUrl} external variant="ghost">Izvirna objava na klub-kms.si</Button>
+      </div>
+    </div>
+  </article>
+</Base>

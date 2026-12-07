@@ -1,0 +1,19 @@
+---
+/**
+ * The page transition overlay: a thick KMŠ-red brush (the loader's nine strands) that spirals in
+ * from the screen edges, a sticker with the destination's name, then the brush unwinds from the
+ * centre outward. It persists across ClientRouter navigations; src/lib/route-transition.ts drives it and
+ * draws the spiral for the current screen size. Idle, it is hidden and takes no clicks.
+ */
+import { BRUSH_LAGS, BRUSH_SHADES } from '../../lib/brush';
+---
+
+<div id="route-transition" transition:persist aria-hidden="true" data-phase="idle">
+  <svg class="rt-brush" xmlns="http://www.w3.org/2000/svg">
+    {BRUSH_LAGS.map((lag, i) => <path pathLength="1" stroke={BRUSH_SHADES[i]} data-lag={lag} />)}
+  </svg>
+  <div class="rt-stamp" data-stamp>
+    <span class="rt-stamp-text" data-stamp-text></span>
+    <img class="rt-stamp-logo" data-stamp-logo src="/brand/kms-logo-outline.svg" alt="" width="1934" height="1037" hidden />
+  </div>
+</div>

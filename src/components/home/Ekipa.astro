@@ -1,0 +1,86 @@
+---
+/** Home item 10: team portraits as tilted photos with name stickers. They drift at different speeds on scroll. */
+import { Image } from 'astro:assets';
+import { getTeam } from '../../lib/content';
+import MixedHeadline from '../ui/MixedHeadline.astro';
+import Sticker from '../ui/Sticker.astro';
+
+const team = await getTeam({ withPhotoOnly: true });
+const colors = ['yellow', 'pink', 'green', 'blue', 'red'] as const;
+const tilts = [-3, 2.5, -1.5, 3.5, -2.5, 1.5, -3.5, 2];
+const speeds = [0.6, -0.4, 1, -0.2, 0.8, -0.6, 0.3, -0.9];
+---
+
+<section id="ekipa" data-world="paper" class="overflow-hidden py-16 md:py-28">
+  <div class="container-site">
+    <div class="flex flex-wrap items-end justify-between gap-4">
+      <div>
+        <MixedHeadline text="EKIPA, KI _VSE_ TO NAREDI" size="lg" class="max-w-[16ch]" />
+      </div>
+      <a href="/o-nas#struktura" class="ink-link label text-sm">Celotna struktura</a>
+    </div>
+    <ul class="mt-14 grid grid-cols-2 gap-x-4 gap-y-14 sm:grid-cols-3 lg:grid-cols-4 lg:gap-x-8">
+      {
+        team.map(({ person, roles }, i) => (
+          <li class="member" data-speed={speeds[i % speeds.length]}>
+            <figure class="member-photo" style={`--tilt:${tilts[i % tilts.length]}deg`}>
+              <Image
+                src={person.data.photo!}
+                alt={person.data.name}
+                widths={[240, 400]}
+                sizes="(max-width: 640px) 45vw, 300px"
+                class="aspect-[4/5] w-full object-cover"
+                loading="lazy"
+              />
+              <Sticker color={colors[i % colors.length]} rotate={i % 2 ? 5 : -6} wrap class="member-name">
+                {person.data.name}
+              </Sticker>
+            </figure>
+            <p class="mt-7 text-sm text-ink/75">{roles[0]}</p>
+          </li>
+        ))
+      }
+    </ul>
+  </div>
+</section>
+
+<script>
+  import { gsap, onPage, prefersReducedMotion } from '../../lib/motion';
+
+  onPage(() => {
+    const section = document.getElementById('ekipa');
+    if (!section || prefersReducedMotion()) return;
+    const range = window.innerWidth < 768 ? 24 : 48;
+    const tweens = [...section.querySelectorAll<HTMLElement>('[data-speed]')].map((el) => {
+      const speed = Number(el.dataset.speed);
+      return gsap.fromTo(
+        el,
+        { y: speed * range },
+        { y: -speed * range, ease: 'none', scrollTrigger: { trigger: el, start: 'top bottom', end: 'bottom top', scrub: true } },
+      );
+    });
+    return () => {
+      tweens.forEach((t) => {
+        t.scrollTrigger?.kill();
+        t.kill();
+      });
+      gsap.set(section.querySelectorAll('[data-speed]'), { clearProps: 'transform' });
+    };
+  });
+</script>
+
+<style>
+  .member-photo {
+    position: relative;
+    background: #fff;
+    padding: 8px 8px 8px;
+    rotate: var(--tilt);
+    box-shadow: var(--shadow-polaroid);
+  }
+  .member-photo :global(.member-name) {
+    position: absolute;
+    left: 10px;
+    bottom: -14px;
+    font-size: 0.8125rem;
+  }
+</style>

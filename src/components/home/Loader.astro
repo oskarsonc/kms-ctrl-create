@@ -1,0 +1,189 @@
+---
+/**
+ * Home item 1: the first-visit loader. Counter 000 -> 753 "članov", a red bar, then a red brush
+ * stroke sweeps across and reveals the hero. It is hidden in the HTML, so the page is complete
+ * without JS. A small inline script shows and runs it before first paint (no wait for the main
+ * bundle), only on the first document load of the browser session and never under reduced motion.
+ */
+import { site } from '../../data/site';
+import { BRUSH_LAGS, BRUSH_SHADES } from '../../lib/brush';
+
+// The brush (shared with the page transition): nine parallel strokes along one swoop. Together
+// they cover the screen.
+const swoop = 'M -30 72 C 15 88, 42 18, 68 34 S 108 58, 135 28';
+const strokes = BRUSH_LAGS.map((lag, i) => ({ dy: (i - 4) * 18, lag, shade: BRUSH_SHADES[i] }));
+---
+
+<div id="loader" hidden aria-hidden="true" data-members={site.stats.members}>
+  <div class="loader-ink">
+    <div class="loader-bar"><span></span></div>
+    <p class="loader-count">
+      <span class="loader-num" data-loader-num>000</span>
+      <span class="loader-label">članov</span>
+    </p>
+    <img src="/brand/kms-logo-outline.svg" alt="" width="96" height="51" class="loader-logo" />
+  </div>
+  <svg class="loader-brush" viewBox="0 0 100 100" preserveAspectRatio="none">
+    {strokes.map((st) => <path d={swoop} transform={`translate(0 ${st.dy})`} pathLength="1" stroke={st.shade} data-lag={st.lag} />)}
+  </svg>
+</div>
+
+<script is:inline>
+  (function () {
+    var el = document.getElementById('loader');
+    if (!el) return;
+    try {
+      // Only the first full page load of the session; ClientRouter navigations set kmsBooted.
+      if (window.kmsBooted || sessionStorage.getItem('kms-loader')) return;
+      if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+      if (!el.animate) return;
+      sessionStorage.setItem('kms-loader', '1');
+    } catch (e) {
+      return;
+    }
+    var root = document.documentElement;
+    root.classList.add('is-loading');
+    el.hidden = false;
+
+    var num = el.querySelector('[data-loader-num]');
+    var bar = el.querySelector('.loader-bar span');
+    var ink = el.querySelector('.loader-ink');
+    var paths = el.querySelectorAll('.loader-brush path');
+    var total = Number(el.dataset.members) || 753;
+    var COUNT = 900, DRAW_AT = 790, DRAW = 340, REVEAL_AT = 1240, END = 1600;
+
+    var t0 = performance.now();
+    (function tick(now) {
+      var p = Math.min(1, (now - t0) / COUNT);
+      var e = 1 - Math.pow(1 - p, 3);
+      num.textContent = String(Math.round(e * total)).padStart(3, '0');
+      if (p < 1) requestAnimationFrame(tick);
+    })(t0);
+
+    bar.animate([{ transform: 'scaleX(0)' }, { transform: 'scaleX(1)' }], { duration: COUNT, easing: 'cubic-bezier(0.33, 1, 0.68, 1)', fill: 'both' });
+    // Draw every stroke until the screen is fully red, swap the ink panel away, then erase them.
+    paths.forEach(function (path) {
+      var lag = Number(path.dataset.lag) || 0;
+      path.animate([{ strokeDashoffset: 1 }, { strokeDashoffset: 0 }], {
+        duration: DRAW, delay: DRAW_AT + lag, easing: 'cubic-bezier(0.55, 0, 0.3, 1)', fill: 'both',
+      });
+      path.animate([{ strokeDashoffset: 0 }, { strokeDashoffset: -1 }], {
+        duration: END - REVEAL_AT - 70, delay: REVEAL_AT + lag * 0.7, easing: 'cubic-bezier(0.6, 0, 0.4, 1)', fill: 'forwards',
+      });
+    });
+    ink.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 1, delay: REVEAL_AT, fill: 'both' });
+
+    setTimeout(function () {
+      root.classList.remove('is-loading');
+      document.dispatchEvent(new CustomEvent('kms:loader-reveal'));
+    }, REVEAL_AT);
+    setTimeout(function () {
+      el.hidden = true;
+      el.remove();
+    }, END + 30);
+  })();
+</script>
+
+<style>
+  #loader {
+    position: fixed;
+    inset: 0;
+    z-index: 200;
+    pointer-events: none;
+    /* Failsafe: if timers never run, the loader still gets out of the way. */
+    animation: loader-failsafe 0.2s 3.2s forwards;
+  }
+  #loader[hidden] {
+    display: none;
+  }
+  .loader-ink {
+    position: absolute;
+    inset: 0;
+    background: var(--color-ink);
+    color: var(--color-paper);
+    pointer-events: auto;
+  }
+  .loader-bar {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: min(240px, 50vw);
+    height: 10px;
+    translate: -50% -50%;
+    background: rgb(243 243 241 / 0.12);
+    border-radius: 999px;
+    overflow: hidden;
+  }
+  .loader-bar span {
+    display: block;
+    height: 100%;
+    background: var(--color-red);
+    transform-origin: left center;
+    transform: scaleX(0);
+  }
+  .loader-count {
+    position: absolute;
+    left: 16px;
+    bottom: max(16px, env(safe-area-inset-bottom));
+    display: flex;
+    align-items: flex-end;
+    gap: 0.75rem;
+  }
+  @media (width >= 48rem) {
+    .loader-count {
+      left: 32px;
+      bottom: 24px;
+    }
+  }
+  .loader-num {
+    font-family: var(--font-display);
+    font-stretch: 62%;
+    font-weight: 900;
+    font-size: clamp(6rem, 22vw, 16rem);
+    line-height: 0.78;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.02em;
+  }
+  .loader-label {
+    font-family: var(--font-display);
+    font-stretch: 62%;
+    font-weight: 200;
+    text-transform: uppercase;
+    font-size: clamp(1.75rem, 5vw, 3.5rem);
+    line-height: 0.9;
+    padding-bottom: 0.15em;
+  }
+  .loader-logo {
+    position: absolute;
+    top: 20px;
+    right: 16px;
+    width: 72px;
+    height: auto;
+    opacity: 0.9;
+  }
+  @media (width >= 48rem) {
+    .loader-logo {
+      right: 32px;
+    }
+  }
+  .loader-brush {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+  }
+  .loader-brush path {
+    fill: none;
+    stroke-width: 22;
+    stroke-linecap: round;
+    stroke-dasharray: 1 2;
+    stroke-dashoffset: 1;
+  }
+  @keyframes loader-failsafe {
+    to {
+      opacity: 0;
+      visibility: hidden;
+    }
+  }
+</style>

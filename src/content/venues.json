@@ -1,0 +1,37 @@
+[
+  {
+    "id": "pisarna",
+    "name": "Pisarna KMŠ",
+    "address": "Vetrinjska ulica 30, 2000 Maribor",
+    "lat": 46.5595685,
+    "lng": 15.6480449
+  },
+  {
+    "id": "dravska-ulica",
+    "name": "Dravska ulica (Lent)",
+    "address": "Dravska ulica, 2000 Maribor",
+    "lat": 46.55703,
+    "lng": 15.64188
+  },
+  {
+    "id": "tabor",
+    "name": "Univerzitetni športni center Leona Štuklja",
+    "address": "Maribor",
+    "lat": 46.56535,
+    "lng": 15.62379
+  },
+  {
+    "id": "koralpe",
+    "name": "Smučišče Koralpe",
+    "address": "Koralpe, Avstrija (avtobus izpred Pisarne)",
+    "lat": 46.7871,
+    "lng": 14.9654
+  },
+  {
+    "id": "stuk",
+    "name": "Študentski kulturni center Štuk",
+    "address": "Gosposvetska cesta 83, 2000 Maribor",
+    "lat": 46.5628602,
+    "lng": 15.6272081
+  }
+]

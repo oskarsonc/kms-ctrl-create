@@ -1,0 +1,146 @@
+---
+/**
+ * Site footer (home page item 14). Stickers appear under the moving cursor around the big line
+ * (Extrafazant), and where you tap on a phone. Nothing moves under reduced motion.
+ */
+import { site } from '../../data/site';
+import MixedHeadline from '../ui/MixedHeadline.astro';
+import Tag from '../ui/Tag.astro';
+import SocialLinks from './SocialLinks.astro';
+import { hoursLines } from '../../lib/hours';
+
+const year = new Date().getFullYear();
+---
+
+<footer id="footer" data-world="ink" class="relative overflow-hidden pb-[calc(var(--tabbar-h)+env(safe-area-inset-bottom)+24px)] lg:pb-10">
+  <div class="footer-stickers" aria-hidden="true"></div>
+  <div class="container-site pt-16 md:pt-24">
+    <div data-sticker-zone class="pb-4">
+      <MixedHeadline text="OSTANI FTRGAN. _POSTANI_ ČLAN." size="xl" as="p" class="max-w-[14ch]" />
+    </div>
+
+    <div class="mt-16 grid gap-10 border-t border-paper/15 pt-10 sm:grid-cols-2 lg:grid-cols-4">
+      <div>
+        <img src="/brand/kms-logo-outline.svg" alt="KMŠ" width="140" height="75" class="h-16 w-auto" />
+        <p class="mt-4 max-w-[30ch] text-sm text-paper/75">{site.name}<br />{site.address.full}</p>
+      </div>
+
+      <nav aria-label="Noga">
+        <p class="label mb-3 text-xs text-paper/60">Strani</p>
+        <ul class="grid gap-1.5 text-sm">
+          {site.nav.map((n) => <li><a href={n.href} class="hover:text-yellow">{n.label}</a></li>)}
+          <li><a href="/projekti" class="hover:text-yellow">Projekti</a></li>
+          <li><a href="/za-agente" class="hover:text-yellow">Za AI agente</a></li>
+        </ul>
+      </nav>
+
+      <div>
+        <p class="label mb-3 text-xs text-paper/60">Kontakt</p>
+        <ul class="grid gap-1.5 text-sm">
+          <li><a href={`mailto:${site.email}`} class="hover:text-yellow">{site.email}</a></li>
+          <li class="flex items-center gap-2">
+            <span>{site.phone.value}</span>
+            {site.phone.example && <Tag />}
+          </li>
+          {hoursLines(site.hours).map((h) => <li class="text-paper/75">{h.days}: {h.time}</li>)}
+        </ul>
+        <SocialLinks class="mt-4" />
+      </div>
+
+      <div id="footer-agents" class="self-start rounded-(--radius-frame) border-2 border-paper/20 p-5">
+        <p class="label text-xs text-yellow">Za AI agente</p>
+        <p class="mt-2 text-sm text-paper/80">
+          Spletna stran je prijazna do AI asistentov: dogodki, ure in članstvo so na voljo kot čisto besedilo, koledar in MCP.
+        </p>
+        <a href="/za-agente" class="ink-link label mt-3 inline-block text-sm">Kako deluje</a>
+      </div>
+    </div>
+
+    <div class="mt-12 flex flex-col gap-3 border-t border-paper/15 pt-6 text-xs text-paper/60 md:flex-row md:items-center md:justify-between">
+      <p class="flex flex-wrap items-center gap-2">
+        <Tag /> Prototip za natečaj CTRL+CREATE: dogodki, cene, ugodnosti in telefon z oznako »primer« so izmišljeni.
+      </p>
+      <p>© {year} {site.name}</p>
+    </div>
+  </div>
+</footer>
+
+<script>
+  import { gsap, onPage, prefersReducedMotion } from '../../lib/motion';
+  import { makeSticker } from '../../scripts/stickers';
+
+  onPage(() => {
+    const footer = document.getElementById('footer');
+    const layer = footer?.querySelector<HTMLElement>('.footer-stickers');
+    const zone = footer?.querySelector<HTMLElement>('[data-sticker-zone]');
+    if (!footer || !layer || !zone || prefersReducedMotion()) return;
+
+    const MAX = 16;
+    const STEP = 80;
+    const live: HTMLElement[] = [];
+    let lastX = 0;
+    let lastY = 0;
+    let travelled = 0;
+
+    const spawn = (clientX: number, clientY: number, dx = 0) => {
+      const box = footer.getBoundingClientRect();
+      const el = makeSticker();
+      layer.append(el);
+      live.push(el);
+      if (live.length > MAX) {
+        const old = live.shift()!;
+        gsap.to(old, { scale: 0, autoAlpha: 0, duration: 0.25, onComplete: () => old.remove() });
+      }
+      const angle = gsap.utils.random(-22, 22) + dx * 0.15;
+      gsap
+        .timeline({ onComplete: () => (live.splice(live.indexOf(el), 1), el.remove()) })
+        .fromTo(
+          el,
+          { x: clientX - box.left, y: clientY - box.top, xPercent: -50, yPercent: -50, scale: 0, rotate: angle - 30 },
+          { scale: gsap.utils.random(0.9, 1.3), rotate: angle, duration: 0.45, ease: 'back.out(2.2)' },
+        )
+        .to(el, { y: '+=90', rotate: angle * 1.8, autoAlpha: 0, duration: 0.6, ease: 'power2.in' }, 1.6);
+    };
+
+    const onMove = (event: PointerEvent) => {
+      if (event.pointerType !== 'mouse') return;
+      const dx = event.clientX - lastX;
+      travelled += Math.hypot(dx, event.clientY - lastY);
+      lastX = event.clientX;
+      lastY = event.clientY;
+      if (travelled < STEP) return;
+      travelled = 0;
+      spawn(event.clientX, event.clientY, dx);
+    };
+    const onEnter = (event: PointerEvent) => {
+      lastX = event.clientX;
+      lastY = event.clientY;
+      travelled = STEP * 0.6;
+    };
+    const onTap = (event: PointerEvent) => {
+      if (event.pointerType === 'mouse' || (event.target as Element).closest('a, button')) return;
+      spawn(event.clientX, event.clientY);
+    };
+
+    zone.addEventListener('pointerenter', onEnter);
+    zone.addEventListener('pointermove', onMove);
+    zone.addEventListener('pointerdown', onTap);
+    return () => {
+      zone.removeEventListener('pointerenter', onEnter);
+      zone.removeEventListener('pointermove', onMove);
+      zone.removeEventListener('pointerdown', onTap);
+      gsap.killTweensOf(live);
+      live.forEach((el) => el.remove());
+      live.length = 0;
+    };
+  });
+</script>
+
+<style>
+  .footer-stickers {
+    position: absolute;
+    inset: 0;
+    z-index: 5;
+    pointer-events: none;
+  }
+</style>

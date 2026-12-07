@@ -1,0 +1,26 @@
+[
+  {
+    "id": "kultura-izobrazevanje",
+    "name": "Sekcija za kulturo in izobraževanje",
+    "lead": "enej-polanec-sekcija",
+    "description": "Koncerti, Jazz večeri, Ftrgan filmski klub, KMŠ Kreativa in predavanja v Pisarni."
+  },
+  {
+    "id": "socialo-zdravstvo",
+    "name": "Sekcija za socialo in zdravstvo",
+    "lead": "eva-polic-sekcija",
+    "description": "Dobrodelne akcije, krvodajalske akcije in projekti, ki pomagajo skupnosti."
+  },
+  {
+    "id": "sport-zabava",
+    "name": "Sekcija za šport in zabavo",
+    "lead": "doroteja-plohl-sekcija",
+    "description": "Ftrgatev, KMŠ Ski, turnirji in vse, kar te spravi v gibanje."
+  },
+  {
+    "id": "dijaska",
+    "name": "Dijaška sekcija",
+    "lead": "zala-gluk-sekcija",
+    "description": "Dogodki in projekti za dijake mariborskih srednjih šol."
+  }
+]

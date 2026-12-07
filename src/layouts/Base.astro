@@ -1,0 +1,89 @@
+---
+import '../styles/global.css';
+import '../styles/fx.css';
+import { ClientRouter } from 'astro:transitions';
+import { site } from '../data/site';
+import OrganizationJsonLd from '../components/seo/OrganizationJsonLd.astro';
+import Header from '../components/layout/Header.astro';
+import TabBar from '../components/layout/TabBar.astro';
+import Footer from '../components/layout/Footer.astro';
+import RouteTransition from '../components/layout/RouteTransition.astro';
+
+interface Props {
+  /** Page title without the site name. Omit on the home page. */
+  title?: string;
+  description?: string;
+  /** Absolute path or URL of a 1200x630 (or larger) share image. */
+  image?: string;
+  imageAlt?: string;
+  type?: 'website' | 'article';
+  /** Keep the page out of search results; links on it are still followed. */
+  noindex?: boolean;
+}
+
+const {
+  title,
+  description = site.description,
+  image = '/og/kms-og.jpg',
+  imageAlt = 'Klub mariborskih študentov – ftrgana družina na Ftrgatvi',
+  type = 'website',
+  noindex = false,
+} = Astro.props;
+
+const fullTitle = title ? `${title} · KMŠ` : `${site.name} (KMŠ) · Tvoj klub v Mariboru`;
+const canonical = new URL(Astro.url.pathname.replace(/\/index\.html$/, '/').replace(/\.html$/, '').replace(/\/$/, '') || '/', Astro.site ?? Astro.url);
+const imageUrl = new URL(image, Astro.site ?? Astro.url);
+---
+
+<!doctype html>
+<html lang="sl" transition:animate="none">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>{fullTitle}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={canonical} />
+    {noindex && <meta name="robots" content="noindex, follow" />}
+    <meta name="theme-color" content="#f3f3f1" />
+    <link rel="icon" href="/brand/kms-logo-outline.svg" type="image/svg+xml" />
+    <link rel="sitemap" href="/sitemap-index.xml" />
+
+    <link rel="preload" href="/fonts/archivo-latin-wdth-normal.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/fonts/instrument-sans-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
+
+    <meta property="og:type" content={type} />
+    <meta property="og:site_name" content={site.name} />
+    <meta property="og:locale" content="sl_SI" />
+    <meta property="og:title" content={fullTitle} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:image" content={imageUrl} />
+    <meta property="og:image:alt" content={imageAlt} />
+    <meta name="twitter:card" content="summary_large_image" />
+
+    <OrganizationJsonLd />
+    <slot name="head" />
+    <ClientRouter />
+  </head>
+  <body class="flex min-h-dvh flex-col">
+    <a
+      href="#main"
+      class="label sr-only z-50 rounded-full bg-ink px-4 py-2 text-paper focus:not-sr-only focus:fixed focus:top-3 focus:left-3"
+      >Skoči na vsebino</a
+    >
+    <RouteTransition />
+    <Header />
+    <main id="main" class="flex-1">
+      <slot />
+    </main>
+    <Footer />
+    <TabBar />
+
+    <script>
+      import { initMotion } from '../lib/motion';
+      import { initMagnetic } from '../scripts/magnetic';
+      initMotion();
+      initMagnetic();
+    </script>
+  </body>
+</html>

@@ -1,0 +1,32 @@
+[
+  {
+    "id": "postani-aktivist",
+    "title": "Postani aktivist",
+    "kind": "aktivist",
+    "summary": "Te veseli organiziranje dogodkov, fotografija, video, marketing, oblikovanje ali PR? Pridobi izkušnje in reference v stimulativnem okolju in osebnostno zrasti.",
+    "cta": {
+      "label": "Piši Mai",
+      "href": "mailto:mai.stiglic@klub-kms.si?subject=Aktivist%20KM%C5%A0"
+    }
+  },
+  {
+    "id": "predlagaj-idejo",
+    "title": "Predlagaj idejo",
+    "kind": "ideja",
+    "summary": "Imaš idejo za dogodek, ki bi se ga rad_a udeležil_a? Zaupaj nam jo in jo bomo poskusili uresničiti. Prej ko jo napišeš, prej se je lotimo.",
+    "cta": {
+      "label": "Pošlji idejo",
+      "href": "/priloznosti#ideja"
+    }
+  },
+  {
+    "id": "pridruzi-se-sekciji",
+    "title": "Pridruži se sekciji",
+    "kind": "sekcija",
+    "summary": "Kultura in izobraževanje, socialno in zdravstvo, šport in zabava ali dijaška sekcija: izberi ekipo, ki ti je najbližje.",
+    "cta": {
+      "label": "Spoznaj sekcije",
+      "href": "/o-nas#sekcije"
+    }
+  }
+]

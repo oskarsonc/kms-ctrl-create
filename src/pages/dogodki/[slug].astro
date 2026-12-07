@@ -1,0 +1,130 @@
+---
+import { Image } from 'astro:assets';
+import { render } from 'astro:content';
+import Base from '../../layouts/Base.astro';
+import Button from '../../components/ui/Button.astro';
+import Tag from '../../components/ui/Tag.astro';
+import EventCard from '../../components/events/EventCard.astro';
+import ShareButton from '../../components/ShareButton.astro';
+import BreadcrumbJsonLd from '../../components/seo/BreadcrumbJsonLd.astro';
+import EventJsonLd from '../../components/seo/EventJsonLd.astro';
+import { getEvents, getEventWithRefs, type EventEntry } from '../../lib/content';
+import { CATEGORY_LABELS, formatDateRange, formatPrice } from '../../lib/format';
+import { site } from '../../data/site';
+
+export async function getStaticPaths() {
+  const events = await getEvents();
+  return events.map((event) => ({ params: { slug: event.id }, props: { event } }));
+}
+
+interface Props {
+  event: EventEntry;
+}
+
+const { event } = Astro.props;
+const { venue, format } = await getEventWithRefs(event);
+const { Content } = await render(event);
+const d = event.data;
+const price = formatPrice(d.priceMember, d.priceOther);
+const url = new URL(`/dogodki/${event.id}`, Astro.site ?? Astro.url).href;
+const more = (await getEvents()).filter((e) => e.id !== event.id && e.data.start >= d.start).slice(0, 3);
+---
+
+{/* Example events have invented dates: keep them out of search results, but keep their JSON-LD. */}
+<Base title={d.title} description={d.summary} type="article" noindex={d.example}>
+  <Fragment slot="head">
+    <BreadcrumbJsonLd items={[{ name: 'Dogodki', href: '/dogodki' }, { name: d.title, href: `/dogodki/${event.id}` }]} />
+    <EventJsonLd event={event} venue={venue} />
+  </Fragment>
+
+  <article class="py-10 md:py-16">
+    <div class="container-site grid gap-10 lg:grid-cols-[minmax(0,420px)_1fr] lg:gap-16">
+      <div>
+        <Image
+          src={d.poster}
+          alt={`Plakat: ${d.title}`}
+          widths={[420, 640, 840]}
+          sizes="(max-width: 1024px) 92vw, 420px"
+          loading="eager"
+          class="aspect-[4/5] w-full rounded-(--radius-frame) object-cover shadow-[var(--shadow-polaroid)]"
+          style="rotate:-1.5deg"
+        />
+      </div>
+      <div>
+        <p class="flex flex-wrap items-center gap-2">
+          <a href={`/dogodki?kategorija=${d.category}`} class="label text-sm text-(--color-red-aa)">{CATEGORY_LABELS[d.category]}</a>
+          {d.example && <Tag />}
+        </p>
+        <h1 class="display-heavy mt-3 text-[clamp(2.75rem,8vw,6rem)] text-balance">{d.title}</h1>
+        <p class="mt-4 max-w-[55ch] text-xl">{d.summary}</p>
+
+        <dl class="mt-8 grid gap-4 border-y-2 border-ink py-6 sm:grid-cols-2">
+          <div>
+            <dt class="label text-xs text-ink/60">Kdaj</dt>
+            <dd class="mt-1 text-lg first-letter:uppercase">
+              <time datetime={d.start.toISOString()}>{formatDateRange(d.start, d.end)}</time>
+            </dd>
+          </div>
+          <div>
+            <dt class="label text-xs text-ink/60">Kje</dt>
+            <dd class="mt-1 text-lg">
+              {venue.data.name}
+              <a
+                href={`https://www.google.com/maps/search/?api=1&query=${venue.data.lat},${venue.data.lng}`}
+                target="_blank"
+                rel="noopener"
+                class="block text-sm text-ink/70 underline decoration-red underline-offset-2">{venue.data.address} ↗</a
+              >
+            </dd>
+          </div>
+          {
+            price && (
+              <div>
+                <dt class="label text-xs text-ink/60">Vstopnina</dt>
+                <dd class="mt-1 text-lg">{price}</dd>
+              </div>
+            )
+          }
+          {
+            format && (
+              <div>
+                <dt class="label text-xs text-ink/60">Projekt</dt>
+                <dd class="mt-1 text-lg">
+                  <a href={`/projekti/${format.id}`} class="ink-link">{format.data.name}</a>
+                </dd>
+              </div>
+            )
+          }
+        </dl>
+
+        <div class="mt-8 flex flex-wrap gap-3">
+          {d.signupUrl && <Button href={d.signupUrl} external>Prijava</Button>}
+          {
+            !d.signupUrl && d.priceMember !== undefined && d.priceOther !== undefined && d.priceMember < d.priceOther && (
+              <Button href={site.joinUrl} external>Člani ceneje: postani član</Button>
+            )
+          }
+          <Button href={`/dogodki/${event.id}.ics`} variant="ghost" download>Dodaj v koledar</Button>
+          <ShareButton title={d.title} text={d.summary} url={url} />
+        </div>
+
+        <div class="prose-kms mt-10 max-w-[65ch] text-lg leading-relaxed">
+          <Content />
+        </div>
+      </div>
+    </div>
+  </article>
+
+  {
+    more.length > 0 && (
+      <section data-world="ink" class="py-16">
+        <div class="container-site">
+          <h2 class="display-heavy text-5xl">Še to prihaja</h2>
+          <div class="mt-8 grid gap-8 sm:grid-cols-2 lg:grid-cols-3">
+            {more.map((e) => <EventCard event={e} tone="ink" />)}
+          </div>
+        </div>
+      </section>
+    )
+  }
+</Base>

@@ -1,0 +1,34 @@
+---
+import { Image } from 'astro:assets';
+import type { PersonEntry } from '../lib/content';
+import { initials } from '../lib/format';
+
+interface Props {
+  person: PersonEntry;
+  role?: string;
+  tone?: 'paper' | 'ink';
+}
+
+const { person, role = person.data.role, tone = 'paper' } = Astro.props;
+const { name, photo, email } = person.data;
+---
+
+<li class="flex items-center gap-4">
+  {
+    photo ? (
+      <Image src={photo} alt="" widths={[96, 192]} sizes="64px" class="size-16 shrink-0 rounded-full object-cover" />
+    ) : (
+      <span
+        class:list={['display-heavy grid size-16 shrink-0 place-items-center rounded-full text-2xl', tone === 'ink' ? 'bg-paper text-ink' : 'bg-ink text-paper']}
+        aria-hidden="true"
+      >
+        {initials(name)}
+      </span>
+    )
+  }
+  <div class="min-w-0">
+    <p class="font-semibold">{name}</p>
+    <p class:list={['text-sm', tone === 'ink' ? 'text-paper/70' : 'text-ink/70']}>{role}</p>
+    {email && <a href={`mailto:${email}`} class="block truncate text-sm underline decoration-red underline-offset-2">{email}</a>}
+  </div>
+</li>

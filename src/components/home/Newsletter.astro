@@ -1,0 +1,17 @@
+---
+/** Home item 13: newsletter sign-up, with a sticker burst on success. */
+import MixedHeadline from '../ui/MixedHeadline.astro';
+import NewsletterForm from '../NewsletterForm.astro';
+---
+
+<section id="newsletter" data-world="paper" class="pb-16 md:pb-24">
+  <div class="container-site">
+    <div class="rounded-(--radius-frame) bg-(--color-red-aa) p-6 text-paper md:p-12">
+      <MixedHeadline text="NE ZAMUDI _NOBENEGA_ ŽURA" size="md" class="max-w-[18ch]" />
+      <p class="mt-4 max-w-[50ch]">Enkrat na mesec: novi dogodki, razpisi in priložnosti. Brez spama.</p>
+      <div class="mt-6 max-w-2xl">
+        <NewsletterForm tone="red" id="home-newsletter" />
+      </div>
+    </div>
+  </div>
+</section>

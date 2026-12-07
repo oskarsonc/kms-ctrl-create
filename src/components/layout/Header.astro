@@ -1,0 +1,409 @@
+---
+/**
+ * Floating header: the logo at the left; the nav links and a red "Postani član" pill at the right,
+ * with open page between them. Nav links get a hand-drawn red squiggle on hover; the current page
+ * keeps its squiggle. It slides away while you scroll down and comes back on scroll up; away from
+ * the top of the page the right group sits on a white pill, so it reads over content; the outlined
+ * logo reads on any background without one.
+ * Where 3D may run, a live 3D logo replaces the flat one (header-3d.css).
+ * On the home page the office door sign hangs from "Kje smo" while the page is at the top.
+ */
+import { site } from '../../data/site';
+import OpenSign from '../OpenSign.astro';
+import '../../styles/header-3d.css';
+
+const path = Astro.url.pathname.replace(/\/index\.html$/, '/').replace(/\.html$/, '').replace(/\/$/, '') || '/';
+const isActive = (href: string) => path === href || path.startsWith(`${href}/`);
+const signHref = '/kje-smo';
+const squiggle = 'M2 8.5C7 3.5 11 3 14 7.5s7 5 11 .5 7.5-5.5 11-1 7 5.5 11 1 7-5 11-.5';
+// The six-point ✶ of the marquee tape, drawn so it does not depend on the font having the glyph.
+const ctaStar = Array.from({ length: 12 }, (_, i) => {
+  const r = i % 2 ? 4.2 : 11;
+  const a = (i * Math.PI) / 6 - Math.PI / 2;
+  return `${i ? 'L' : 'M'}${(12 + r * Math.cos(a)).toFixed(2)} ${(12 + r * Math.sin(a)).toFixed(2)}`;
+}).join('') + 'Z';
+---
+
+<script is:inline>
+  // Runs before the header paints, so the flat logo already has the 3D logo's size.
+  // Same gate as the map (src/components/three/gate.ts): otherwise the flat logo stays.
+  (() => {
+    const nav = navigator;
+    const flat =
+      matchMedia('(prefers-reduced-motion: reduce)').matches ||
+      (nav.connection && nav.connection.saveData) ||
+      (typeof nav.deviceMemory === 'number' && nav.deviceMemory < 4);
+    document.documentElement.setAttribute('data-header-logo', flat ? 'flat' : '3d');
+  })();
+</script>
+
+<header id="site-header" class="site-header sticky top-0 z-40">
+  <div id="header-3d" class="header-3d" transition:persist aria-hidden="true"></div>
+  <div class="container-site relative flex h-(--header-h) items-center justify-between gap-6">
+    <a href="/" class="header-logo shrink-0" aria-label="KMŠ – domov" draggable="false">
+      <!-- The 3D logo at rest (scripts/render-header-still.mjs): first, as the scene measures it. -->
+      <img src="/brand/kms-logo-3d.webp" alt="" width="280" height="150" class="logo-still h-10 w-auto" draggable="false" />
+      <img src="/brand/kms-logo-outline.svg" alt="" width="75" height="40" class="logo-flat h-10 w-auto" draggable="false" />
+    </a>
+
+    <div class="header-group">
+      <nav aria-label="Glavna navigacija" class="header-nav hidden lg:block">
+        <ul class="flex items-center gap-6">
+          {
+            site.nav.map((item) => (
+              <li class="relative">
+                <a href={item.href} class="nav-link" aria-current={isActive(item.href) ? 'page' : undefined}>
+                  <span>{item.label}</span>
+                  <svg class="nav-squiggle" viewBox="0 0 60 12" preserveAspectRatio="none" aria-hidden="true">
+                    <path d={squiggle} />
+                  </svg>
+                </a>
+                {item.href === signHref && path === '/' && <OpenSign size="sm" class="nav-sign" />}
+              </li>
+            ))
+          }
+        </ul>
+      </nav>
+
+      <a href={site.joinUrl} target="_blank" rel="noopener" class="header-cta">
+        <svg class="cta-star" viewBox="0 0 24 24" aria-hidden="true"><path d={ctaStar} /></svg>
+        <span>Postani član</span>
+        <span class="sr-only">(odpre se obrazec na studentski-klubi.si)</span>
+      </a>
+    </div>
+  </div>
+</header>
+
+<script>
+  import { getLenis, onPage } from '../../lib/motion';
+  import type { HeaderScene } from '../three/headerScene';
+
+  const ATTR = 'data-header-logo';
+  // ClientRouter replaces the root attributes on every navigation; keep the choice.
+  document.addEventListener('astro:before-swap', (event) => {
+    const value = document.documentElement.getAttribute(ATTR);
+    if (value !== null) event.newDocument.documentElement.setAttribute(ATTR, value);
+  });
+
+  const idle = (cb: () => void) =>
+    'requestIdleCallback' in window ? requestIdleCallback(cb, { timeout: 1500 }) : setTimeout(cb, 200);
+
+  // On a phone the scene's first frame (three.js parse + shader compile) blocks the main thread for
+  // ~0.8 s, so touch devices keep the still logo until the first scroll, touch or key press, or until
+  // the page has sat untouched for a while.
+  const TOUCH_START_MS = 4000;
+  const firstInput = (cb: () => void) => {
+    if (!matchMedia('(hover: none) and (pointer: coarse)').matches) return cb();
+    const events = ['scroll', 'touchstart', 'pointerdown', 'keydown', 'wheel'] as const;
+    let timer = 0;
+    const go = () => {
+      for (const e of events) window.removeEventListener(e, go);
+      clearTimeout(timer);
+      cb();
+    };
+    for (const e of events) window.addEventListener(e, go, { passive: true, once: true });
+    timer = window.setTimeout(go, TOUCH_START_MS);
+  };
+
+  let scene: Promise<HeaderScene | null> | null = null;
+  function startScene(header: HTMLElement) {
+    if (document.documentElement.getAttribute(ATTR) !== '3d') return;
+    const layer = document.getElementById('header-3d');
+    if (!layer) return;
+    scene ??= new Promise((resolve) =>
+      firstInput(() => idle(() =>
+        import('../three/headerScene')
+          .then((m) => {
+            const s = m.mountHeaderScene(layer);
+            (window as Window & { kmsHeader3d?: HeaderScene['stats'] }).kmsHeader3d = s.stats;
+            resolve(s);
+          })
+          // Without WebGL the flat logo simply stays.
+          .catch((error) => {
+            console.warn(error);
+            resolve(null);
+          }),
+      )),
+    );
+    scene.then((s) => s?.attach(header));
+  }
+
+  /** Hides the header on scroll down, shows it on scroll up and near the top of the page. */
+  function autoHide(header: HTMLElement) {
+    const HIDE_AFTER = 140;
+    let lastY = window.scrollY;
+    let travel = 0;
+    const sign = header.querySelector<HTMLElement>('.nav-sign');
+    const update = (y: number) => {
+      const delta = y - lastY;
+      lastY = y;
+      const wasScrolled = header.hasAttribute('data-scrolled');
+      header.toggleAttribute('data-scrolled', y > 8);
+      // Back at the top: the sign drops in again and swings.
+      if (wasScrolled && y <= 8) sign?.classList.add('is-swinging');
+      if (y <= HIDE_AFTER) {
+        travel = 0;
+        header.removeAttribute('data-hidden');
+        return;
+      }
+      // A little hysteresis, so a trackpad's jitter does not flicker it.
+      travel = Math.sign(delta) === Math.sign(travel) ? travel + delta : delta;
+      if (travel > 12) header.setAttribute('data-hidden', '');
+      else if (travel < -8) header.removeAttribute('data-hidden');
+    };
+    update(lastY);
+    const lenis = getLenis();
+    if (lenis) return lenis.on('scroll', (l: { scroll: number }) => update(l.scroll));
+    const onScroll = () => update(window.scrollY);
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }
+
+  onPage(() => {
+    const header = document.getElementById('site-header');
+    if (!header) return;
+    startScene(header);
+    return autoHide(header);
+  });
+</script>
+
+<style>
+  .site-header {
+    pointer-events: none;
+    transition: transform 0.5s var(--ease-out-expo);
+  }
+  .site-header a {
+    pointer-events: auto;
+    /* The page's scroll-padding-top would count a focused header link as hidden under the sticky
+       header, so Tab would scroll the page to the top. */
+    scroll-margin-top: calc(-1 * (var(--header-h) + 16px));
+  }
+  /* The 3D canvas hangs a little below the header (room for the logo's burst), so slide it away too. */
+  .site-header[data-hidden]:not(:focus-within) {
+    transform: translateY(calc(-100% - 96px));
+  }
+
+  /* Stacking inside the header: the logo, then the 3D canvas, then the right group on top. */
+  .header-logo {
+    position: relative;
+    z-index: 0;
+  }
+  .header-logo img {
+    filter: drop-shadow(0 2px 6px rgb(14 14 15 / 0.18));
+    transition: transform 0.4s var(--ease-out-expo);
+  }
+  .header-logo:hover img {
+    transform: rotate(-6deg) scale(1.06);
+  }
+  /* The still of the 3D logo stands in for the canvas, which has no shadow. */
+  .header-logo .logo-still {
+    filter: none;
+  }
+
+  .header-group {
+    position: relative;
+    z-index: 2;
+    display: flex;
+    align-items: center;
+    gap: 1.75rem;
+  }
+  @media (min-width: 1024px) {
+    /* Room on the right and below for the CTA's ink shadow. */
+    .header-group {
+      padding: 6px 9px 9px 1.6rem;
+    }
+  }
+
+  /* White pill behind the right group, shown away from the top of the page. */
+  .header-group::before {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    border-radius: 999px;
+    background: #fff;
+    box-shadow:
+      0 1px 0 rgb(14 14 15 / 0.06),
+      0 10px 28px -14px rgb(14 14 15 / 0.4);
+    opacity: 0;
+    scale: 0.94;
+    transition:
+      opacity 0.25s ease,
+      scale 0.45s var(--ease-out-expo);
+  }
+  .header-group::before {
+    inset: 0;
+  }
+  @media (min-width: 1024px) {
+    .site-header[data-scrolled] .header-group::before {
+      opacity: 1;
+      scale: 1;
+    }
+  }
+
+  /* The office sign hangs under its link; it is put away once the page scrolls (the group pill). */
+  .header-nav :global(.nav-sign) {
+    position: absolute;
+    top: calc(100% + 2px);
+    left: 50%;
+    translate: -50% 0;
+    letter-spacing: 0;
+    text-transform: none;
+    transition:
+      opacity 0.2s ease,
+      translate 0.35s var(--ease-out-expo),
+      visibility 0s;
+  }
+  .site-header[data-scrolled] .header-nav :global(.nav-sign) {
+    opacity: 0;
+    translate: -50% -0.75rem;
+    visibility: hidden;
+    transition:
+      opacity 0.15s ease,
+      translate 0.2s ease,
+      visibility 0s 0.2s;
+  }
+
+  .header-nav {
+    pointer-events: auto;
+    color: var(--color-ink);
+    font-family: var(--font-display);
+    font-stretch: 100%;
+    font-weight: 700;
+    font-size: 0.8125rem;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+  .nav-link {
+    position: relative;
+    display: inline-block;
+    padding-block: 0.3rem;
+    white-space: nowrap;
+  }
+  .header-cta {
+    white-space: nowrap;
+  }
+  /* Narrow desktops with a large text size: tighter menu, so it stays on one line. */
+  @media (min-width: 1024px) and (max-width: 1279.98px) {
+    .header-group {
+      gap: 1rem;
+      padding-left: 1rem;
+    }
+    .header-nav {
+      font-size: 0.75rem;
+      letter-spacing: 0.04em;
+    }
+    .header-nav ul {
+      gap: 0.9rem;
+    }
+  }
+  .nav-squiggle {
+    position: absolute;
+    left: -6%;
+    bottom: -0.45rem;
+    width: 112%;
+    height: 0.6rem;
+    overflow: visible;
+    pointer-events: none;
+    clip-path: inset(0 100% 0 0);
+    transition: clip-path 0.45s cubic-bezier(0.65, 0, 0.35, 1);
+  }
+  .nav-squiggle path {
+    fill: none;
+    stroke: var(--color-red);
+    stroke-width: 2.2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    vector-effect: non-scaling-stroke;
+  }
+  .nav-link:hover .nav-squiggle,
+  .nav-link:focus-visible .nav-squiggle,
+  .nav-link[aria-current='page'] .nav-squiggle {
+    clip-path: inset(0 -10% 0 0);
+  }
+  .nav-link:focus-visible {
+    outline: 2px solid var(--color-red);
+    outline-offset: 6px;
+    border-radius: 2px;
+  }
+
+  /* A die-cut sticker: white edge and a hard ink shadow, so it reads on paper and on ink alike.
+     Hover lifts and tilts it, a press pushes it flat onto the page. */
+  .header-cta {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.55rem;
+    min-height: 2.75rem;
+    padding: 0 1.2rem 0 1rem;
+    border-radius: 999px;
+    background: var(--color-red-aa, var(--color-red));
+    color: #fff;
+    box-shadow:
+      0 0 0 2px #fff,
+      2px 3px 0 2px var(--color-ink);
+    font-family: var(--font-display);
+    font-stretch: 100%;
+    font-weight: 700;
+    font-size: 0.8125rem;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    -webkit-tap-highlight-color: transparent;
+    transition:
+      rotate 0.35s var(--ease-out-expo),
+      translate 0.35s var(--ease-out-expo),
+      box-shadow 0.35s var(--ease-out-expo);
+  }
+  .cta-star {
+    flex: none;
+    width: 0.95rem;
+    height: 0.95rem;
+    fill: currentColor;
+    transition:
+      rotate 0.6s var(--ease-out-expo),
+      scale 0.35s var(--ease-out-expo),
+      color 0.2s;
+  }
+  .header-cta:focus-visible {
+    outline: 3px solid var(--color-blue);
+    outline-offset: 5px;
+  }
+  @media (hover: hover) {
+    .header-cta:hover {
+      rotate: -3deg;
+      translate: -1px -2px;
+      box-shadow:
+        0 0 0 2px #fff,
+        4px 6px 0 2px var(--color-ink);
+    }
+    .header-cta:hover .cta-star {
+      rotate: 120deg;
+      scale: 1.2;
+      color: var(--color-yellow);
+    }
+  }
+  /* Focus keeps the pill upright: a tilt would push the outline above the top of the viewport. */
+  .header-cta:focus-visible .cta-star {
+    rotate: 120deg;
+    scale: 1.2;
+    color: var(--color-yellow);
+  }
+  .header-cta:active {
+    rotate: 0deg;
+    translate: 2px 3px;
+    box-shadow:
+      0 0 0 2px #fff,
+      0 0 0 2px var(--color-ink);
+    transition-duration: 0.08s;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .site-header,
+    .header-group::before,
+    .header-nav :global(.nav-sign),
+    .nav-squiggle,
+    .header-cta,
+    .cta-star,
+    .header-logo img {
+      transition: none;
+    }
+  }
+</style>

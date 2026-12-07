@@ -1,0 +1,20 @@
+// The Astro Cloudflare adapter adds `main` and the SESSION KV binding at build time.
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "kms-ctrl-create",
+  "compatibility_date": "2026-10-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "assets": {
+    "binding": "ASSETS",
+    "not_found_handling": "404-page"
+  },
+  "d1_databases": [{
+    "binding": "DB",
+    "database_name": "kms",
+    "database_id": "4f8ed382-8811-4977-983d-dad1e4799987",
+    "migrations_dir": "migrations"
+  }],
+  "observability": {
+    "enabled": true
+  }
+}

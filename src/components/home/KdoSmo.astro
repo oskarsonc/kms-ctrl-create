@@ -1,0 +1,168 @@
+---
+/**
+ * Home item 4: who we are. A collage of tilted polaroids and stickers that the mouse can push around
+ * (they settle back), and stat counters that count up once.
+ */
+import { site } from '../../data/site';
+import MixedHeadline from '../ui/MixedHeadline.astro';
+import Polaroid from '../ui/Polaroid.astro';
+import Sticker from '../ui/Sticker.astro';
+import crowd from '../../assets/photos/ftrgatev-crowd-3.jpg';
+import kreativa from '../../assets/photos/kreativa-soldering.jpg';
+import sport from '../../assets/photos/sport-pyramid.jpg';
+import toast from '../../assets/photos/pisarna-toast.jpg';
+
+const stats = [
+  { value: site.stats.members, label: 'članov' },
+  { value: site.stats.projects2023, label: 'projektov v 2023' },
+  { value: site.stats.activists, label: 'aktivistov' },
+];
+---
+
+<section id="kdo-smo" data-world="paper" class="overflow-x-clip py-16 md:py-28">
+  <div class="container-site grid gap-14 lg:grid-cols-[1fr_1.05fr] lg:items-center">
+    <div>
+      <MixedHeadline text="FTRGANA _DRUŽINA_ MLADIH" size="lg" />
+      <p class="mt-6 max-w-[55ch] text-lg leading-relaxed">
+        Smo skupnost mladih, katere glavna naloga je popestriti in izboljšati študentski vsakdan. To skušamo doseči z inovativnimi
+        pristopi, povezovanjem in priložnostmi za osebnostno rast, skozi obštudijske dejavnosti, ki jih prirejamo.
+      </p>
+      <a href="/o-nas" class="ink-link label mt-6 inline-block text-sm">Več o klubu</a>
+      <dl class="mt-10 grid grid-cols-3 gap-4" id="kdo-smo-stats">
+        {
+          stats.map((s) => (
+            <div class="flex flex-col-reverse justify-end border-t-2 border-ink pt-3">
+              <dt class="label text-xs text-ink/70">{s.label}</dt>
+              <dd class="display-heavy text-5xl tabular-nums md:text-7xl" data-count={s.value}>
+                {s.value}
+              </dd>
+            </div>
+          ))
+        }
+      </dl>
+    </div>
+
+    <div class="collage" id="kdo-smo-polaroids">
+      <Polaroid src={crowd} alt="Množica na Ftrgatvi" caption="Ftrgatev" tilt={-5} width={520} class="c-1" data-push />
+      <Polaroid src={kreativa} alt="Spajkanje na delavnici KMŠ Kreativa" caption="KMŠ Kreativa" tilt={4} class="c-2" data-push />
+      <Polaroid src={sport} alt="Človeška piramida na športnem dogodku" caption="Šport" tilt={6} class="c-3" data-push />
+      <Polaroid src={toast} alt="Nazdravljanje v Pisarni" caption="Pisarna" tilt={-3} class="c-4" data-push />
+      <Sticker color="pink" rotate={-9} size="lg" class="s-1" data-push>ftrgana družina</Sticker>
+      <Sticker color="yellow" shape="star" rotate={12} class="s-2" data-push>od leta 1996</Sticker>
+      <Sticker color="blue" rotate={7} class="s-3" data-push>Pisarna</Sticker>
+      <Sticker color="green" shape="circle" size="sm" rotate={-12} class="s-4" data-push>753 nas je!</Sticker>
+    </div>
+  </div>
+</section>
+
+<script>
+  import { onPage } from '../../lib/motion';
+  import { inertiaHover } from '../../scripts/inertia-hover';
+  import { countUp } from '../../scripts/count-up';
+
+  onPage(() => {
+    const section = document.getElementById('kdo-smo');
+    if (!section) return;
+    const stopPush = inertiaHover([...section.querySelectorAll<HTMLElement>('[data-push]')]);
+    const stopCount = countUp(section);
+    return () => {
+      stopPush();
+      stopCount();
+    };
+  });
+</script>
+
+<style>
+  /* Phones: a loose 2x2 grid with stickers on top. Desktop: an overlapping collage. */
+  .collage {
+    position: relative;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1rem 1.25rem;
+    padding-block: 1.5rem 2rem;
+  }
+  .collage :global(.c-2) {
+    margin-top: 2rem;
+  }
+  .collage :global(.c-4) {
+    margin-top: 1.25rem;
+  }
+  .collage :global(.sticker),
+  .collage :global(.s-1),
+  .collage :global(.s-2),
+  .collage :global(.s-3),
+  .collage :global(.s-4) {
+    position: absolute;
+    z-index: 2;
+  }
+  .collage :global(.s-1) {
+    top: 0;
+    left: 6%;
+  }
+  .collage :global(.s-2) {
+    top: 40%;
+    right: 0;
+  }
+  .collage :global(.s-3) {
+    bottom: 0.5rem;
+    left: 32%;
+  }
+  .collage :global(.s-4) {
+    top: 46%;
+    left: 0;
+  }
+  .collage :global(.polaroid) {
+    touch-action: manipulation;
+  }
+
+  @media (width >= 64rem) {
+    .collage {
+      display: block;
+      aspect-ratio: 1 / 1.02;
+      margin-right: -2rem;
+      padding: 0;
+    }
+    .collage :global(.polaroid) {
+      position: absolute;
+      margin: 0;
+    }
+    .collage :global(.c-1) {
+      left: 0;
+      top: 4%;
+      width: 56%;
+      z-index: 1;
+    }
+    .collage :global(.c-2) {
+      right: 0;
+      top: 0;
+      width: 44%;
+    }
+    .collage :global(.c-3) {
+      right: 4%;
+      bottom: 0;
+      width: 48%;
+      z-index: 1;
+    }
+    .collage :global(.c-4) {
+      left: 6%;
+      bottom: 4%;
+      width: 40%;
+    }
+    .collage :global(.s-1) {
+      top: 1%;
+      left: 30%;
+    }
+    .collage :global(.s-2) {
+      top: 38%;
+      right: 0;
+    }
+    .collage :global(.s-3) {
+      bottom: 6%;
+      left: 46%;
+    }
+    .collage :global(.s-4) {
+      top: 54%;
+      left: 2%;
+    }
+  }
+</style>

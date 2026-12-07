@@ -1,0 +1,40 @@
+---
+import { Image } from 'astro:assets';
+import type { ImageMetadata } from 'astro';
+
+/** Photo with a white 10px border, a deeper bottom edge and a 2–6 degree tilt. */
+interface Props {
+  src: ImageMetadata;
+  alt: string;
+  caption?: string;
+  tilt?: number;
+  width?: number;
+  aspect?: 'square' | 'portrait' | 'landscape';
+  loading?: 'lazy' | 'eager';
+  class?: string;
+  [attr: `data-${string}`]: unknown;
+}
+
+const { src, alt, caption, tilt = 3, width = 480, aspect = 'square', loading = 'lazy', class: className, ...rest } = Astro.props;
+const ratio = { square: 'aspect-square', portrait: 'aspect-[4/5]', landscape: 'aspect-[4/3]' }[aspect];
+---
+
+<figure class:list={['polaroid bg-white p-2.5 pb-3', className]} style={`--tilt:${tilt}deg`} {...rest}>
+  <Image
+    src={src}
+    alt={alt}
+    width={width}
+    widths={[Math.round(width / 2), width]}
+    sizes={`(max-width: 640px) 60vw, ${width}px`}
+    loading={loading}
+    class:list={['block w-full object-cover', ratio]}
+  />
+  {caption && <figcaption class="label pt-2.5 text-xs text-ink/80">{caption}</figcaption>}
+</figure>
+
+<style>
+  .polaroid {
+    rotate: var(--tilt);
+    box-shadow: var(--shadow-polaroid);
+  }
+</style>

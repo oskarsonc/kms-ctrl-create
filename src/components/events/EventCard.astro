@@ -1,0 +1,42 @@
+---
+import { Image } from 'astro:assets';
+import type { EventEntry } from '../../lib/content';
+import { CATEGORY_LABELS, formatClock, formatDayMonth, formatPrice } from '../../lib/format';
+import Tag from '../ui/Tag.astro';
+
+/** Poster card for an event: 4:5 poster, date, title, price. */
+interface Props {
+  event: EventEntry;
+  tone?: 'paper' | 'ink';
+  loading?: 'lazy' | 'eager';
+  headingLevel?: 'h2' | 'h3';
+}
+
+const { event, tone = 'paper', loading = 'lazy', headingLevel: H = 'h3' } = Astro.props;
+const { data } = event;
+const price = formatPrice(data.priceMember, data.priceOther);
+---
+
+<article class="event-card group relative" data-category={data.category}>
+  <div class="relative overflow-hidden rounded-(--radius-frame) bg-ink/10">
+    <Image
+      src={data.poster}
+      alt={`Plakat: ${data.title}`}
+      widths={[360, 540, 720]}
+      sizes="(max-width: 640px) 90vw, (max-width: 1024px) 45vw, 320px"
+      loading={loading}
+      class="aspect-[4/5] w-full object-cover transition-transform duration-500 ease-out-expo group-hover:scale-[1.03]"
+    />
+  </div>
+  <div class="mt-3 flex flex-wrap items-center gap-2 text-sm">
+    <span class:list={['label', tone === 'ink' ? 'text-yellow' : 'text-(--color-red-aa)']}>
+      <time datetime={data.start.toISOString()}>{formatDayMonth(data.start)} · {formatClock(data.start)}</time>
+    </span>
+    <span class:list={['label text-xs', tone === 'ink' ? 'text-paper/60' : 'text-ink/60']}>{CATEGORY_LABELS[data.category]}</span>
+    {data.example && <Tag />}
+  </div>
+  <H class="mt-1 text-xl leading-tight font-semibold text-balance">
+    <a href={`/dogodki/${event.id}`} class="after:absolute after:inset-0 hover:underline">{data.title}</a>
+  </H>
+  {price && <p class:list={['mt-1 text-sm', tone === 'ink' ? 'text-paper/70' : 'text-ink/70']}>{price}</p>}
+</article>

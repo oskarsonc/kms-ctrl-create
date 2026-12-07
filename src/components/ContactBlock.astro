@@ -1,0 +1,46 @@
+---
+/** Office hours, address, e-mail, phone (placeholder) and socials. Used on / and /kje-smo. */
+import { site } from '../data/site';
+import { hoursLines } from '../lib/hours';
+import SocialLinks from './layout/SocialLinks.astro';
+import Tag from './ui/Tag.astro';
+
+interface Props {
+  class?: string;
+}
+---
+
+<div class:list={['grid gap-8', Astro.props.class]}>
+  <div>
+    <h3 class="label text-xs text-ink/60">Uradne ure Pisarne</h3>
+    <dl class="mt-2 grid gap-1">
+      {
+        hoursLines(site.hours).map((h) => (
+          <div class="flex justify-between gap-6 border-b border-ink/10 py-1.5">
+            <dt class="capitalize">{h.days}</dt>
+            <dd class="font-semibold tabular-nums">{h.time}</dd>
+          </div>
+        ))
+      }
+    </dl>
+  </div>
+  <address class="grid gap-1 not-italic">
+    <span class="label text-xs text-ink/60">Naslov</span>
+    <span class="text-lg">{site.name}<br />{site.address.full}</span>
+    <a
+      class="ink-link label mt-1 w-fit text-sm"
+      href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(site.address.full)}`}
+      target="_blank"
+      rel="noopener">Odpri v zemljevidu ↗</a
+    >
+  </address>
+  <div class="grid gap-1">
+    <span class="label text-xs text-ink/60">Piši ali pokliči</span>
+    <a href={`mailto:${site.email}`} class="ink-link w-fit text-lg">{site.email}</a>
+    <span class="flex items-center gap-2 text-lg">
+      {site.phone.example ? <span>{site.phone.value}</span> : <a href={`tel:${site.phone.value.replace(/\s/g, '')}`}>{site.phone.value}</a>}
+      {site.phone.example && <Tag />}
+    </span>
+  </div>
+  <SocialLinks />
+</div>

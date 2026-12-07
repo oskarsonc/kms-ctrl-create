@@ -1,0 +1,155 @@
+---
+import Base from '../../layouts/Base.astro';
+import PageHeader from '../../components/PageHeader.astro';
+import EventCard from '../../components/events/EventCard.astro';
+import BreadcrumbJsonLd from '../../components/seo/BreadcrumbJsonLd.astro';
+import Tag from '../../components/ui/Tag.astro';
+import NextEvent from '../../components/events/NextEvent.astro';
+import { getUpcomingEvents } from '../../lib/content';
+import { CATEGORY_LABELS } from '../../lib/format';
+import { CATEGORIES } from '../../data/taxonomy';
+
+// Upcoming at build time; the browser also drops the events that have ended since.
+const events = await getUpcomingEvents();
+const used = CATEGORIES.filter((c) => events.some((e) => e.data.category === c));
+const hasExamples = events.some((e) => e.data.example);
+---
+
+<Base title="Dogodki" description="Koncerti, Ftrgatev, Stand UP, delavnice, izleti in dobrodelne akcije Kluba mariborskih študentov.">
+  <BreadcrumbJsonLd slot="head" items={[{ name: 'Dogodki', href: '/dogodki' }]} />
+  <PageHeader headline="KAJ SE _DOGAJA_" lead="Koncerti v Pisarni, Stand UP, KMŠ Kreativa, izleti in dobrodelne akcije. Izberi kategorijo ali poglej vse.">
+    {
+      hasExamples && (
+        <p class="mt-4 flex items-center gap-2 text-sm text-ink/70">
+          <Tag /> Datumi dogodkov so primeri za prototip.
+        </p>
+      )
+    }
+  </PageHeader>
+
+  {
+    events.length > 0 && (
+      <section class="pb-10" aria-labelledby="next-title">
+        <div class="container-site">
+          <NextEvent events={events} variant="page" id="next" />
+        </div>
+      </section>
+    )
+  }
+
+  <section class="pb-16 md:pb-24">
+    <div class="container-site">
+      <div class="flex flex-wrap gap-2" role="group" aria-label="Filtriraj po kategoriji" data-event-filter>
+        <a href="/dogodki" data-filter="vse" class="chip is-active">Vse</a>
+        {
+          used.map((c) => (
+            <a href={`/dogodki?kategorija=${c}`} data-filter={c} class="chip">
+              {CATEGORY_LABELS[c]}
+            </a>
+          ))
+        }
+      </div>
+      <p class="sr-only" role="status" data-event-status></p>
+      <div class="mt-10 grid gap-x-6 gap-y-12 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4" data-event-list>
+        {
+          events.map((e, i) => (
+            <div data-ends={(e.data.end ?? e.data.start).toISOString()}>
+              <EventCard event={e} headingLevel="h2" loading={i < 4 ? 'eager' : 'lazy'} />
+            </div>
+          ))
+        }
+      </div>
+      <p data-event-empty hidden class="mt-10 text-lg">V tej kategoriji trenutno ni dogodkov.</p>
+    </div>
+  </section>
+</Base>
+
+<script>
+  import { gsap, onPage, prefersReducedMotion } from '../../lib/motion';
+  import { dogodki } from '../../scripts/plural';
+  import { dropEnded, fillNext } from '../../scripts/upcoming';
+
+  onPage(() => {
+    const bar = document.querySelector<HTMLElement>('[data-event-filter]');
+    if (!bar) return;
+    const panel = document.querySelector<HTMLElement>('[data-next-event]');
+    if (panel) fillNext(panel);
+    const list = document.querySelector<HTMLElement>('[data-event-list]');
+    if (list) dropEnded(list);
+    const cards = [...document.querySelectorAll<HTMLElement>('[data-event-list] .event-card')];
+    const empty = document.querySelector<HTMLElement>('[data-event-empty]');
+    const status = document.querySelector<HTMLElement>('[data-event-status]');
+    const chips = [...bar.querySelectorAll<HTMLElement>('[data-filter]')];
+    // With JS the chips filter in place, so they are toggle buttons; without JS they are links.
+    chips.forEach((chip) => chip.setAttribute('role', 'button'));
+
+    const apply = (filter: string, animate: boolean) => {
+      let shown = 0;
+      cards.forEach((card) => {
+        const match = filter === 'vse' || card.dataset.category === filter;
+        const wasHidden = card.parentElement!.hidden;
+        card.parentElement!.hidden = !match;
+        if (!match) return;
+        shown++;
+        if (animate && wasHidden && !prefersReducedMotion())
+          gsap.fromTo(card, { y: 20, autoAlpha: 0 }, { y: 0, autoAlpha: 1, duration: 0.45, ease: 'expo.out', delay: Math.min(shown, 8) * 0.03 });
+      });
+      if (empty) empty.hidden = shown > 0;
+      chips.forEach((chip) => {
+        const active = chip.dataset.filter === filter;
+        chip.classList.toggle('is-active', active);
+        chip.setAttribute('aria-pressed', String(active));
+      });
+      if (status && animate) {
+        const label = chips.find((c) => c.dataset.filter === filter)?.textContent?.trim();
+        status.textContent = shown ? `${label}: ${dogodki(shown)}` : `${label}: ni dogodkov`;
+      }
+    };
+
+    const choose = (event: Event) => {
+      const chip = (event.target as HTMLElement).closest<HTMLElement>('[data-filter]');
+      if (!chip) return;
+      event.preventDefault();
+      const filter = chip.dataset.filter!;
+      apply(filter, true);
+      history.replaceState(history.state, '', filter === 'vse' ? '/dogodki' : `/dogodki?kategorija=${filter}`);
+    };
+    const onKey = (event: KeyboardEvent) => event.key === ' ' && choose(event);
+
+    bar.addEventListener('click', choose);
+    bar.addEventListener('keydown', onKey);
+    apply(new URLSearchParams(location.search).get('kategorija') ?? 'vse', false);
+    return () => {
+      bar.removeEventListener('click', choose);
+      bar.removeEventListener('keydown', onKey);
+    };
+  });
+</script>
+
+<style>
+  .chip {
+    display: inline-flex;
+    min-height: 2.75rem;
+    align-items: center;
+    border-radius: 999px;
+    border: 2px solid var(--color-ink);
+    padding-inline: 1rem;
+    font-family: var(--font-display);
+    font-weight: 600;
+    font-size: 0.8125rem;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+  }
+  .chip {
+    transition:
+      background-color 0.2s,
+      color 0.2s;
+  }
+  .chip:hover {
+    background: var(--color-yellow);
+  }
+  .chip.is-active {
+    background: var(--color-ink);
+    color: var(--color-paper);
+  }
+</style>

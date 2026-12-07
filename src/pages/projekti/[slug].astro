@@ -1,0 +1,69 @@
+---
+import { Image } from 'astro:assets';
+import { getCollection, render, type CollectionEntry } from 'astro:content';
+import Base from '../../layouts/Base.astro';
+import PageHeader from '../../components/PageHeader.astro';
+import EventCard from '../../components/events/EventCard.astro';
+import BreadcrumbJsonLd from '../../components/seo/BreadcrumbJsonLd.astro';
+import Sticker from '../../components/ui/Sticker.astro';
+import { getEventsForFormat } from '../../lib/content';
+
+export async function getStaticPaths() {
+  const formats = await getCollection('formats');
+  return formats.map((format) => ({ params: { slug: format.id }, props: { format } }));
+}
+
+interface Props {
+  format: CollectionEntry<'formats'>;
+}
+
+const { format } = Astro.props;
+const { Content } = await render(format);
+const events = await getEventsForFormat(format.id);
+const d = format.data;
+const [cover, ...photos] = d.photos;
+---
+
+<Base title={d.name} description={d.description}>
+  <BreadcrumbJsonLd slot="head" items={[{ name: 'Projekti', href: '/projekti' }, { name: d.name, href: `/projekti/${format.id}` }]} />
+  <PageHeader headline={d.name.toUpperCase()} lead={d.tagline} />
+
+  <section class="pb-16">
+    <div class="container-site grid gap-10 lg:grid-cols-[1.3fr_1fr] lg:items-start">
+      <div class="relative">
+        <Image src={cover} alt={d.name} widths={[640, 960, 1280]} sizes="(max-width: 1024px) 92vw, 760px" loading="eager" class="w-full rounded-(--radius-frame) object-cover" />
+        <Sticker color={d.color} rotate={-6} size="lg" class="absolute -bottom-4 left-4">{d.name}</Sticker>
+      </div>
+      <div class="prose-kms text-lg leading-relaxed">
+        <Content />
+      </div>
+    </div>
+  </section>
+
+  {
+    photos.length > 0 && (
+      <section class="pb-16" aria-label="Fotografije">
+        <ul class="container-site columns-2 gap-4 md:columns-3 [&>li]:mb-4">
+          {photos.map((p) => (
+            <li class="break-inside-avoid">
+              <Image src={p} alt={`${d.name}: fotografija`} widths={[360, 640]} sizes="(max-width: 768px) 45vw, 30vw" class="w-full rounded-2xl object-cover" />
+            </li>
+          ))}
+        </ul>
+      </section>
+    )
+  }
+
+  {
+    events.length > 0 && (
+      <section data-world="ink" class="py-16">
+        <div class="container-site">
+          <h2 class="display-heavy text-5xl">Prihajajoči dogodki</h2>
+          <div class="mt-8 grid gap-8 sm:grid-cols-2 lg:grid-cols-3">
+            {events.map((e) => <EventCard event={e} tone="ink" />)}
+          </div>
+        </div>
+      </section>
+    )
+  }
+</Base>

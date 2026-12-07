@@ -1,0 +1,217 @@
+/* Site-wide interaction styles from lane A: loader state, hand-drawn link underline, magnetic buttons. */
+
+/*
+ * The brand red (#e3241b) is 4.17:1 on paper, under WCAG AA for small text. Small red text, red
+ * buttons and red panels with body text use this slightly deeper red (4.57:1 on paper, 5.07:1 on
+ * white). Large surfaces (the brush, the ribbon, headlines) keep the brand red.
+ */
+:root {
+  --color-red-aa: #d82018;
+}
+
+html.is-loading {
+  overflow: hidden;
+}
+
+/*
+ * Hand-drawn underline. At rest a plain red underline marks the link; on hover or focus a
+ * marker stroke draws itself from left to right. Color follows --ink-link-color.
+ */
+.ink-link {
+  position: relative;
+  text-decoration-line: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 5px;
+  text-decoration-color: var(--ink-link-color, var(--color-red));
+  transition: text-decoration-color 0.2s;
+}
+.ink-link::after {
+  content: '';
+  position: absolute;
+  left: -3%;
+  right: -3%;
+  bottom: -0.5em;
+  height: 0.62em;
+  background: var(--ink-link-color, var(--color-red));
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 16' preserveAspectRatio='none'%3E%3Cpath d='M3 10.5C28 6 52 4.5 84 6.5s62 3.5 82 1.2c11-1.2 22-2.6 31-1.6M14 13.2c40-2.8 92-4.6 150-3.2' fill='none' stroke='%23000' stroke-width='3.2' stroke-linecap='round'/%3E%3C/svg%3E")
+    center / 100% 100% no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 16' preserveAspectRatio='none'%3E%3Cpath d='M3 10.5C28 6 52 4.5 84 6.5s62 3.5 82 1.2c11-1.2 22-2.6 31-1.6M14 13.2c40-2.8 92-4.6 150-3.2' fill='none' stroke='%23000' stroke-width='3.2' stroke-linecap='round'/%3E%3C/svg%3E")
+    center / 100% 100% no-repeat;
+  clip-path: inset(0 100% 0 0);
+  transition: clip-path 0.55s cubic-bezier(0.65, 0, 0.35, 1);
+  pointer-events: none;
+}
+.ink-link:hover,
+.ink-link:focus-visible {
+  text-decoration-color: transparent;
+}
+.ink-link:hover::after,
+.ink-link:focus-visible::after {
+  clip-path: inset(0 0 0 0);
+}
+[data-world='ink'] .ink-link {
+  --ink-link-color: var(--color-yellow);
+}
+
+/* Magnetic buttons: the label inside moves a little further than the button. */
+[data-magnetic] > .btn-inner {
+  display: inline-flex;
+  align-items: center;
+  gap: inherit;
+  will-change: transform;
+}
+
+/* Section reveals that need a resting state without JS. */
+@media (prefers-reduced-motion: reduce) {
+  .ink-link::after {
+    transition: none;
+  }
+}
+
+/* Stickers made by src/scripts/stickers.ts (form burst, footer trail). */
+.fx-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 150;
+  pointer-events: none;
+  overflow: hidden;
+}
+.fx-sticker {
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  padding: 0.45em 0.95em;
+  font-family: var(--font-display);
+  font-stretch: 62%;
+  font-weight: 900;
+  font-size: clamp(1.1rem, 2vw, 1.6rem);
+  line-height: 1;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+  box-shadow:
+    0 0 0 4px #fff,
+    var(--shadow-sticker);
+  pointer-events: none;
+  will-change: transform;
+}
+.fx-sticker--round {
+  width: 2.4em;
+  height: 2.4em;
+  padding: 0;
+}
+
+/* Form status line: an icon carries the meaning, so it reads on red, paper and ink. */
+.form-status:empty {
+  display: none;
+}
+/* No-JS result after the API redirect: the URL fragment names the message. With JS, forms.ts
+   writes the same text into the status line, so the static copy stays hidden. */
+.form-result {
+  display: none;
+  /* Land mid-screen, with the form above the message. */
+  scroll-margin-top: 45vh;
+}
+form:not([data-enhanced]) .form-result:target {
+  display: block;
+}
+.form-result:focus {
+  outline: none;
+}
+:is(.form-status, .form-result)[data-tone]::before {
+  display: inline-grid;
+  place-items: center;
+  width: 1.35em;
+  height: 1.35em;
+  margin-right: 0.5em;
+  border-radius: 999px;
+  font-size: 0.85em;
+  vertical-align: 0.05em;
+}
+:is(.form-status, .form-result)[data-tone='success']::before {
+  content: '✓';
+  background: var(--color-green);
+  color: var(--color-ink);
+}
+:is(.form-status, .form-result)[data-tone='error']::before {
+  content: '!';
+  background: var(--color-yellow);
+  color: var(--color-ink);
+}
+.form-status[data-tone='info']::before {
+  content: 'i';
+  box-shadow: inset 0 0 0 2px currentColor;
+}
+
+/* Page transition (RouteTransition.astro, src/lib/route-transition.ts). Hidden and inert when idle. */
+#route-transition {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+}
+#route-transition[data-phase='idle'] {
+  visibility: hidden;
+}
+.rt-brush {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.rt-brush path {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 1 2;
+  stroke-dashoffset: 1;
+}
+.rt-stamp {
+  position: relative;
+  max-width: min(88vw, 1100px);
+  /* Room on top for the caron of Č, Š, Ž above the capitals. */
+  padding: 0.2em 0.28em 0.06em;
+  border-radius: 0.16em;
+  background: var(--color-ink);
+  color: var(--color-paper);
+  box-shadow:
+    0 0 0 clamp(4px, 0.5vw, 7px) #fff,
+    0 18px 40px -12px rgb(14 14 15 / 0.55);
+  font-family: var(--font-display);
+  font-stretch: 62%;
+  /* The word must fit the box: about 0.6em per heavy capital, within 80vw and the 1100px cap. */
+  font-size: clamp(1.5rem, min(22vw, 30vh, calc(min(80vw, 1000px) / (var(--chars, 7) * 0.6))), 12rem);
+  line-height: 0.86;
+  letter-spacing: -0.01em;
+  text-transform: uppercase;
+  text-align: center;
+  text-wrap: balance;
+  opacity: 0;
+  will-change: transform, opacity;
+}
+.rt-stamp .rt-heavy {
+  font-weight: 900;
+}
+.rt-stamp .rt-thin {
+  font-weight: 200;
+}
+.rt-stamp.is-logo {
+  padding: 0;
+  background: none;
+  box-shadow: none;
+  filter: drop-shadow(0 18px 24px rgb(14 14 15 / 0.35));
+}
+.rt-stamp-logo {
+  display: block;
+  width: min(62vw, 520px);
+  height: auto;
+}
+.rt-stamp-logo[hidden],
+.rt-stamp-text[hidden] {
+  display: none;
+}

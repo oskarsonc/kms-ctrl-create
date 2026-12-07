@@ -1,0 +1,237 @@
+/* DioramaScene.astro. The still image holds the frame; the live
+   canvas fades in over it once its first frames are drawn, so nothing shifts. */
+[data-scene] .scene-still {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  pointer-events: none;
+  transition: opacity 0.5s ease 0.2s;
+}
+[data-scene] .scene-live {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transition: opacity 0.5s ease;
+}
+[data-scene][data-live] .scene-live {
+  opacity: 1;
+}
+[data-scene][data-live] .scene-still {
+  opacity: 0;
+}
+
+.scene-diorama {
+  container-type: inline-size;
+  /* Drags turn the map; they should not select the labels. */
+  user-select: none;
+  -webkit-user-select: none;
+  /* The map fades into the page itself: no box behind it. Labels near the edge are clipped. */
+  overflow: clip;
+  touch-action: pan-y;
+}
+/* Every edge of the map feathers into the page, however the view turns or zooms. The mask sits on
+   the image layers only, so labels, the address card and the attribution stay sharp. Two eased
+   ramps multiply, which also rounds the corners. */
+.scene-diorama {
+  --feather: clamp(28px, 10cqw, 80px);
+}
+.scene-diorama :is(.scene-still, .scene-live) {
+  --ramp: transparent, rgb(0 0 0 / 0.12) calc(var(--feather) * 0.3), rgb(0 0 0 / 0.5) calc(var(--feather) * 0.58),
+    rgb(0 0 0 / 0.88) calc(var(--feather) * 0.84), #000 var(--feather);
+  --ramp-end: #000 calc(100% - var(--feather)), rgb(0 0 0 / 0.88) calc(100% - var(--feather) * 0.84),
+    rgb(0 0 0 / 0.5) calc(100% - var(--feather) * 0.58), rgb(0 0 0 / 0.12) calc(100% - var(--feather) * 0.3), transparent;
+  -webkit-mask-image: linear-gradient(to right, var(--ramp), var(--ramp-end)), linear-gradient(to bottom, var(--ramp), var(--ramp-end));
+  -webkit-mask-composite: source-in;
+  mask-image: linear-gradient(to right, var(--ramp), var(--ramp-end)), linear-gradient(to bottom, var(--ramp), var(--ramp-end));
+  mask-composite: intersect;
+}
+.scene-diorama[data-live] {
+  cursor: grab;
+}
+.scene-diorama[data-hover] {
+  cursor: pointer;
+}
+.scene-diorama[data-dragging] {
+  cursor: grabbing;
+}
+
+/* Landmark labels: a dot over the roof and a small name chip. On narrow frames only the dot shows,
+   and the name opens on hover or tap. */
+.scene-labels {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.scene-label {
+  position: absolute;
+  left: var(--x);
+  top: var(--y);
+  width: 0;
+  height: 0;
+  transition: opacity 0.25s ease;
+}
+.scene-label[data-hidden] {
+  opacity: 0;
+}
+.scene-label::before {
+  content: '';
+  position: absolute;
+  left: -5px;
+  top: -10px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow:
+    0 0 0 2px var(--color-white),
+    0 2px 4px rgb(14 14 15 / 0.25);
+}
+.scene-label-name {
+  position: absolute;
+  left: 0;
+  bottom: calc(14px + var(--lift, 0px));
+  translate: -50% 0;
+  white-space: nowrap;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 0.92);
+  color: var(--color-ink);
+  padding: 0.2rem 0.55rem;
+  font-size: 0.6875rem;
+  font-weight: 600;
+  line-height: 1.2;
+  box-shadow: 0 2px 6px -2px rgb(14 14 15 / 0.3);
+  opacity: 0;
+  scale: 0.9;
+  transform-origin: 50% 100%;
+  transition:
+    opacity 0.2s ease,
+    scale 0.2s ease,
+    background-color 0.2s ease,
+    color 0.2s ease;
+}
+.scene-label-name::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 100%;
+  width: 1px;
+  height: var(--lift, 0px);
+  background: rgb(14 14 15 / 0.3);
+}
+.scene-label[data-below] .scene-label-name {
+  bottom: auto;
+  top: 6px;
+}
+.scene-label[data-below] .scene-label-name::after {
+  display: none;
+}
+.scene-label[data-active] .scene-label-name {
+  opacity: 1;
+  scale: 1;
+  background: var(--color-ink);
+  color: var(--color-paper);
+}
+.scene-label[data-active] {
+  z-index: 1;
+}
+@container (min-width: 520px) {
+  .scene-label:not([data-crowded]) .scene-label-name {
+    opacity: 1;
+    scale: 1;
+  }
+}
+
+.scene-attrib {
+  position: absolute;
+  right: 6px;
+  bottom: 4px;
+  border-radius: 6px;
+  padding: 1px 6px;
+  font-size: 0.625rem;
+  line-height: 1.5;
+  color: rgb(14 14 15 / 0.7);
+  background: rgb(243 243 241 / 0.75);
+  text-decoration: none;
+}
+.scene-attrib:hover,
+.scene-attrib:focus-visible {
+  color: var(--color-ink);
+  text-decoration: underline;
+}
+
+.scene-pin {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.scene-pin > summary {
+  position: absolute;
+  left: var(--x);
+  top: var(--y);
+  translate: -50% -100%;
+  pointer-events: auto;
+  list-style: none;
+  cursor: pointer;
+  white-space: nowrap;
+  border-radius: 999px;
+  background: var(--color-ink);
+  color: var(--color-paper);
+  padding: 0.4rem 0.8rem;
+  font-size: 0.75rem;
+  box-shadow: var(--shadow-sticker);
+}
+.scene-pin > summary::-webkit-details-marker {
+  display: none;
+}
+.scene-pin > summary::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: -5px;
+  translate: -50% 0;
+  border: 6px solid transparent;
+  border-bottom: 0;
+  border-top-color: var(--color-ink);
+}
+.scene-pin[open] > summary {
+  background: var(--color-red);
+}
+.scene-pin[open] > summary::after {
+  border-top-color: var(--color-red);
+}
+.scene-card {
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  bottom: 12px;
+  max-width: 17rem;
+  pointer-events: auto;
+  border-radius: 16px;
+  background: var(--color-paper);
+  color: var(--color-ink);
+  padding: 0.9rem 1rem 1rem;
+  box-shadow: var(--shadow-polaroid);
+  user-select: text;
+  -webkit-user-select: text;
+}
+@container (min-width: 520px) {
+  .scene-card {
+    right: auto;
+    bottom: auto;
+    width: 16rem;
+    left: clamp(12px, calc(var(--x) - 8rem), calc(100% - 16rem - 12px));
+    /* Below the pin head, which hangs under the label. */
+    top: min(calc(var(--y) + 3.75rem), calc(100% - 10rem));
+  }
+}
+.scene-card a {
+  display: inline-block;
+  margin-top: 0.6rem;
+  font-weight: 600;
+  text-decoration: underline;
+  text-decoration-color: var(--color-red);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 3px;
+}

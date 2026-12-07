@@ -1,0 +1,18 @@
+---
+import Base from '../layouts/Base.astro';
+import MixedHeadline from '../components/ui/MixedHeadline.astro';
+import Button from '../components/ui/Button.astro';
+---
+
+<Base title="Stran ne obstaja" noindex>
+  <section class="py-20 md:py-32">
+    <div class="container-site">
+      <MixedHeadline text="404 _TO JE_ PA FTRGANO" as="h1" size="lg" />
+      <p class="mt-6 max-w-[45ch] text-lg">Te strani ni. Morda je bila na stari spletni strani, morda pa je še nismo naredili.</p>
+      <div class="mt-8 flex flex-wrap gap-3">
+        <Button href="/">Domov</Button>
+        <Button href="/dogodki" variant="ghost">Dogodki</Button>
+      </div>
+    </div>
+  </section>
+</Base>

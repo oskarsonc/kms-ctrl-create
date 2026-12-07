@@ -1,0 +1,194 @@
+---
+/**
+ * Office status as a door sign ("ODPRTO / ZAPRTO") hanging on a nail.
+ * Static HTML shows the hours; a small script writes the live status in the browser.
+ * It hangs level, and swings once on hover or tap (always to the end), never on its own.
+ */
+import { site } from '../data/site';
+import { hoursLines } from '../lib/hours';
+
+interface Props {
+  /** `sm` hangs from a header link. */
+  size?: 'sm' | 'md';
+  class?: string;
+}
+
+const { size = 'md', class: className } = Astro.props;
+const first = hoursLines(site.hours)[0];
+---
+
+<p data-open-sign data-state="unknown" class:list={['open-sign', `open-sign--${size}`, className]}>
+  <svg class="open-sign-string" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+    <path d="M14 100 50 0 86 100" />
+  </svg>
+  <span class="open-sign-nail" aria-hidden="true"></span>
+  <span class="open-sign-card">
+    <span class="open-sign-word" data-open-sign-word>Pisarna</span>
+    <span class="open-sign-line" data-open-sign-line>{first ? `${first.days} ${first.time}` : 'Uradne ure'}</span>
+  </span>
+</p>
+
+<script>
+  import { site } from '../data/site';
+  import { openStatus, statusSign } from '../lib/hours';
+
+  function update() {
+    const now = new Date();
+    const status = openStatus(site.hours, now);
+    const { word, line } = statusSign(status, now);
+    document.querySelectorAll<HTMLElement>('[data-open-sign]').forEach((el) => {
+      el.dataset.state = status.state;
+      const w = el.querySelector('[data-open-sign-word]');
+      const l = el.querySelector('[data-open-sign-line]');
+      if (w) w.textContent = word;
+      if (l) l.textContent = line;
+    });
+  }
+
+  // One full swing when the pointer comes onto the sign or taps it. A class, not :hover, so the
+  // swing plays to the end after the pointer leaves; a swing in progress is not restarted.
+  function swing(event: PointerEvent) {
+    const el = (event.target as Element | null)?.closest<HTMLElement>('[data-open-sign]');
+    if (!el || el.classList.contains('is-swinging')) return;
+    if (event.type === 'pointerover' && el.contains(event.relatedTarget as Node | null)) return;
+    el.classList.add('is-swinging');
+  }
+
+  let timer: ReturnType<typeof setInterval> | undefined;
+  document.addEventListener('astro:page-load', () => {
+    update();
+    clearInterval(timer);
+    timer = setInterval(update, 60_000);
+  });
+  document.addEventListener('pointerover', swing);
+  document.addEventListener('pointerdown', swing);
+  document.addEventListener('animationend', (event) => {
+    (event.target as Element | null)?.closest('[data-open-sign]')?.classList.remove('is-swinging');
+  });
+</script>
+
+<style>
+  .open-sign {
+    --string: 1.35em;
+    position: relative;
+    display: inline-grid;
+    justify-items: center;
+    padding-top: var(--string);
+    font-size: 1rem;
+    transform-origin: 50% 0;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .open-sign--sm {
+    --string: 1.6em;
+    font-size: 0.75rem;
+  }
+
+  .open-sign-string {
+    position: absolute;
+    top: 0;
+    left: 50%;
+    width: 48%;
+    height: calc(var(--string) + 2px);
+    translate: -50% 0;
+    overflow: visible;
+  }
+  .open-sign-string path {
+    fill: none;
+    stroke: var(--color-ink);
+    stroke-width: 2;
+    stroke-linejoin: round;
+    vector-effect: non-scaling-stroke;
+  }
+  .open-sign-nail {
+    position: absolute;
+    top: -0.22em;
+    left: 50%;
+    width: 0.55em;
+    height: 0.55em;
+    translate: -50% 0;
+    border-radius: 50%;
+    background: var(--color-ink);
+    box-shadow: inset -0.1em -0.1em 0 rgb(255 255 255 / 0.25);
+  }
+
+  .open-sign-card {
+    display: grid;
+    justify-items: center;
+    gap: 0.1em;
+    padding: 0.45em 1.1em 0.55em;
+    border: 2px solid var(--color-ink);
+    border-radius: 0.5em;
+    background: #fff;
+    color: var(--color-ink);
+    box-shadow: 3px 4px 0 var(--color-ink);
+  }
+  .open-sign-word {
+    font-family: var(--font-display);
+    font-stretch: 62%;
+    font-weight: 900;
+    font-size: 1.9em;
+    line-height: 0.95;
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+  .open-sign-line {
+    font-family: var(--font-display);
+    font-stretch: 100%;
+    font-weight: 700;
+    font-size: 0.66em;
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+  .open-sign[data-state='open'] .open-sign-word {
+    color: #0f7a3e;
+  }
+  .open-sign[data-state='closing-soon'] .open-sign-word {
+    padding: 0 0.2em;
+    background: var(--color-yellow);
+  }
+  .open-sign[data-state='closed'] .open-sign-word {
+    color: var(--color-red-aa, var(--color-red));
+  }
+
+  .open-sign.is-swinging {
+    animation: open-sign-swing 1.6s linear;
+  }
+  /* A pendulum that loses a little height on every pass. */
+  @keyframes open-sign-swing {
+    0% {
+      rotate: 0deg;
+      animation-timing-function: cubic-bezier(0.3, 0, 0.6, 1);
+    }
+    16% {
+      rotate: 10deg;
+      animation-timing-function: cubic-bezier(0.4, 0, 0.6, 1);
+    }
+    38% {
+      rotate: -7deg;
+      animation-timing-function: cubic-bezier(0.4, 0, 0.6, 1);
+    }
+    58% {
+      rotate: 4deg;
+      animation-timing-function: cubic-bezier(0.4, 0, 0.6, 1);
+    }
+    76% {
+      rotate: -2deg;
+      animation-timing-function: cubic-bezier(0.4, 0, 0.6, 1);
+    }
+    90% {
+      rotate: 0.8deg;
+      animation-timing-function: cubic-bezier(0.4, 0, 0.6, 1);
+    }
+    100% {
+      rotate: 0deg;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .open-sign,
+    .open-sign.is-swinging {
+      animation: none !important;
+    }
+  }
+</style>

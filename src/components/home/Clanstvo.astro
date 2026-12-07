@@ -1,0 +1,115 @@
+---
+/**
+ * Membership: the member card generator island, eligibility, and a big red CTA to the form.
+ * Home item 8, and the top of /clanstvo (`page`), where the headline is the page's h1.
+ */
+import { site } from '../../data/site';
+import MixedHeadline from '../ui/MixedHeadline.astro';
+import MemberCardGenerator from '../islands/MemberCardGenerator';
+import { schoolYear } from '../../scripts/school-year';
+
+interface Props {
+  page?: boolean;
+}
+
+const { page = false } = Astro.props;
+---
+
+<section
+  id={page ? 'izkaznica' : 'clanstvo'}
+  data-world="paper"
+  class:list={[page ? 'pt-10 pb-16 md:pt-16 md:pb-24' : 'py-16 md:py-28']}
+>
+  {/* Phones: the card comes right after the intro, before the eligibility list and the big CTA. */}
+  {/* On the page the card column is taller (its intro on top), so the words start at the top, not the middle. */}
+  <div class:list={['container-site grid gap-10 lg:grid-cols-[1fr_1.05fr] lg:gap-14', page ? 'lg:items-start' : 'lg:items-center']}>
+    <div class="max-lg:contents">
+      <div>
+        {
+          page ? (
+            <MixedHeadline text="POSTANI _ČLAN_" as="h1" size="lg" />
+          ) : (
+            <MixedHeadline text="POSTANI _DEL_ DRUŽINE" size="lg" />
+          )
+        }
+        <p class="mt-6 max-w-[48ch] text-lg">
+          {
+            page
+              ? 'Si želiš postati del pune ftrgane družine? Obiski dogodkov in predavanj, novi prijatelji, izkušnje in (ne)formalna znanja, predvsem pa aktivno preživljanje prostega časa.'
+              : 'Včlanitev je enostavna in brezplačna. Izpolni prijavnico in prejmi super ugodnosti. Medtem pa si naredi svojo izkaznico za story.'
+          }
+        </p>
+      </div>
+      <div class="max-lg:order-2 lg:mt-6">
+        <ul class="grid gap-2">
+          {
+            site.eligibility.map((e) => (
+              <li class="flex gap-3">
+                <span class="text-(--color-red-aa)" aria-hidden="true">
+                  ✶
+                </span>
+                {e}
+              </li>
+            ))
+          }
+        </ul>
+        <a href={site.joinUrl} target="_blank" rel="noopener" class="join-cta mt-10" data-magnetic>
+          <span class="btn-inner">Izpolni prijavnico <span aria-hidden="true">↗</span></span>
+        </a>
+        {/* The same air under the button as above it: the red shadow takes the first half. */}
+        <p class="mt-9 text-sm text-ink/70">
+          Prijavnica je na portalu študentskih klubov.{' '}
+          {page ? (
+            <a href="#pogoji" class="ink-link">Koraki in ugodnosti</a>
+          ) : (
+            <a href="/clanstvo" class="ink-link">Pogoji in ugodnosti</a>
+          )}
+        </p>
+      </div>
+    </div>
+    <div id="clanstvo-card" class="max-lg:order-1">
+      {
+        page && (
+          <div class="mb-6">
+            <h2 class="label text-sm">Tvoja izkaznica</h2>
+            <p class="mt-1 max-w-[52ch] text-sm text-ink/70">
+              Vpiši ime in fakulteto, nagni kartico in si jo shrani za story. Številka člana je tvoja, dokler ne spremeniš imena.
+            </p>
+          </div>
+        )
+      }
+      <MemberCardGenerator client:visible season={schoolYear()} />
+    </div>
+  </div>
+</section>
+
+<style>
+  .join-cta {
+    display: inline-flex;
+    align-items: center;
+    min-height: 5rem;
+    padding-inline: 2.25rem;
+    border-radius: 999px;
+    background: var(--color-red);
+    color: var(--color-paper);
+    font-family: var(--font-display);
+    font-stretch: 62%;
+    font-weight: 900;
+    text-transform: uppercase;
+    font-size: clamp(1.75rem, 4vw, 2.75rem);
+    line-height: 1;
+    box-shadow: 0 18px 30px -14px rgb(227 36 27 / 0.7);
+    transition:
+      background-color 0.25s,
+      scale 0.2s;
+  }
+  .join-cta:hover {
+    background: var(--color-ink);
+  }
+  .join-cta:active {
+    scale: 0.97;
+  }
+  .join-cta .btn-inner {
+    gap: 0.4em;
+  }
+</style>

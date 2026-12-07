@@ -1,0 +1,98 @@
+---
+/** Mobile bottom tab bar: Domov, Dogodki, Članstvo, Kje smo, Več. "Več" opens a native popover. */
+const path = Astro.url.pathname.replace(/\/index\.html$/, '/').replace(/\.html$/, '').replace(/\/$/, '') || '/';
+const tabs = [
+  { label: 'Domov', href: '/', icon: 'M3 11 12 4l9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z' },
+  { label: 'Dogodki', href: '/dogodki', icon: 'M4 6h16v14H4zM4 10h16M8 3v4M16 3v4' },
+  { label: 'Članstvo', href: '/clanstvo', icon: 'M3 6h18v12H3zM7 10h5M7 14h3M15 10h2' },
+  { label: 'Kje smo', href: '/kje-smo', icon: 'M12 21s-7-6.2-7-12a7 7 0 0 1 14 0c0 5.8-7 12-7 12zM12 11.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z' },
+];
+const more = [
+  { label: 'O nas', href: '/o-nas' },
+  { label: 'Priložnosti', href: '/priloznosti' },
+  { label: 'Projekti', href: '/projekti' },
+  { label: 'Novice', href: '/novice' },
+  { label: 'Za AI agente', href: '/za-agente' },
+];
+const isActive = (href: string) => (href === '/' ? path === '/' : path === href || path.startsWith(`${href}/`));
+const moreActive = more.some((m) => isActive(m.href));
+---
+
+<nav
+  id="tab-bar"
+  aria-label="Navigacija"
+  class="fixed inset-x-0 bottom-0 z-40 border-t border-ink/10 bg-paper/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-md lg:hidden"
+>
+  <ul class="grid h-(--tabbar-h) grid-cols-5">
+    {
+      tabs.map((t) => (
+        <li>
+          <a
+            href={t.href}
+            class:list={['tab', isActive(t.href) && 'is-active']}
+            aria-current={isActive(t.href) ? 'page' : undefined}
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true" class="size-6">
+              <path d={t.icon} fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" />
+            </svg>
+            <span>{t.label}</span>
+          </a>
+        </li>
+      ))
+    }
+    <li>
+      <button type="button" popovertarget="more-menu" class:list={['tab w-full', moreActive && 'is-active']}>
+        <svg viewBox="0 0 24 24" aria-hidden="true" class="size-6">
+          <path d="M5 12h.01M12 12h.01M19 12h.01" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" />
+        </svg>
+        <span>Več</span>
+      </button>
+    </li>
+  </ul>
+</nav>
+
+<div id="more-menu" popover class="more-menu">
+  <p class="label mb-3 text-xs text-paper/60">Več</p>
+  <ul class="grid gap-1">
+    {
+      more.map((m) => (
+        <li>
+          <a href={m.href} class="display-heavy block py-1.5 text-4xl" aria-current={isActive(m.href) ? 'page' : undefined}>
+            {m.label}
+          </a>
+        </li>
+      ))
+    }
+  </ul>
+  <button type="button" popovertarget="more-menu" popovertargetaction="hide" class="label mt-6 text-sm underline">Zapri</button>
+</div>
+
+<style>
+  .tab {
+    display: flex;
+    height: 100%;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    font-size: 0.6875rem;
+    font-weight: 600;
+    color: color-mix(in srgb, var(--color-ink) 65%, transparent);
+  }
+  .tab.is-active {
+    color: var(--color-red-aa);
+  }
+  .more-menu {
+    inset: auto 12px calc(var(--tabbar-h) + env(safe-area-inset-bottom) + 12px) auto;
+    margin: 0;
+    width: min(320px, calc(100vw - 24px));
+    border-radius: var(--radius-frame);
+    background: var(--color-ink);
+    color: var(--color-paper);
+    padding: 20px 24px;
+    box-shadow: 0 20px 40px -10px rgb(0 0 0 / 0.5);
+  }
+  .more-menu::backdrop {
+    background: rgb(14 14 15 / 0.3);
+  }
+</style>

@@ -1,0 +1,32 @@
+---
+/**
+ * Headline that mixes the heavy and thin condensed Archivo cuts in one line.
+ * Wrap thin words in underscores: text="TVOJ KLUB _V_ MARIBORU".
+ * Or pass parts directly: parts={[{ text: 'TVOJ KLUB ', cut: 'heavy' }, ...]}.
+ */
+type Cut = 'heavy' | 'thin';
+interface Props {
+  text?: string;
+  parts?: { text: string; cut: Cut }[];
+  as?: 'h1' | 'h2' | 'h3' | 'p';
+  size?: 'xl' | 'lg' | 'md' | 'sm';
+  class?: string;
+  id?: string;
+}
+
+const { text = '', parts, as: Tag = 'h2', size = 'lg', class: className, id } = Astro.props;
+
+const segments: { text: string; cut: Cut }[] =
+  parts ?? text.split(/(_[^_]+_)/).filter(Boolean).map((s) => (s.startsWith('_') ? { text: s.slice(1, -1), cut: 'thin' } : { text: s, cut: 'heavy' }));
+
+const sizes = {
+  xl: 'text-[clamp(3.5rem,15vw,12rem)]',
+  lg: 'text-[clamp(3rem,10vw,8rem)]',
+  md: 'text-[clamp(2.25rem,6vw,4.5rem)]',
+  sm: 'text-[clamp(1.75rem,4vw,2.75rem)]',
+};
+---
+
+<Tag id={id} class:list={['mixed-headline leading-[0.93] text-balance', sizes[size], className]}>
+  {segments.map((s) => <span class={s.cut === 'thin' ? 'display-thin' : 'display-heavy'}>{s.text}</span>)}
+</Tag>

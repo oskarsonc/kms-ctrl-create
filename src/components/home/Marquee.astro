@@ -1,0 +1,182 @@
+---
+/**
+ * Home item 3: two crossing tapes with the things we do. They run on their own, speed up with scroll
+ * velocity and turn round when the scroll direction turns. Without JS (or under reduced motion) they stand still.
+ */
+const words = ['ZABAVA', 'KULTURA', 'ŠPORT', 'IZOBRAŽEVANJE', 'POTOVANJA', 'PROSTOVOLJSTVO'];
+const back = ['FTRGANA DRUŽINA', 'OD LETA 1996', 'VETRINJSKA 30', '753 ČLANOV'];
+---
+
+<section id="marquee" aria-label="Kaj počnemo" class="marquee relative overflow-hidden py-12 md:py-20">
+  <div class="tape tape--back" data-tape="-1" aria-hidden="true">
+    <div class="tape-track">
+      <p class="tape-group">
+        {
+          back.map((w) => (
+            <span class="tape-item">
+              <span class="display-thin">{w}</span>
+              <span class="tape-star">✶</span>
+            </span>
+          ))
+        }
+      </p>
+    </div>
+  </div>
+  <div class="tape tape--front" data-tape="1">
+    <div class="tape-track">
+      <p class="tape-group">
+        {
+          words.map((w) => (
+            <span class="tape-item">
+              {w}
+              <span class="tape-star" aria-hidden="true">✶</span>
+            </span>
+          ))
+        }
+      </p>
+    </div>
+  </div>
+</section>
+
+<script>
+  import { gsap, ScrollTrigger, onPage, prefersReducedMotion } from '../../lib/motion';
+
+  onPage(() => {
+    const section = document.getElementById('marquee');
+    if (!section || prefersReducedMotion()) return;
+    const tapes = [...section.querySelectorAll<HTMLElement>('[data-tape]')].map((tape) => {
+      const track = tape.querySelector<HTMLElement>('.tape-track')!;
+      const group = track.querySelector<HTMLElement>('.tape-group')!;
+      return { sign: Number(tape.dataset.tape), track, group, width: 0, x: 0, clones: [] as HTMLElement[] };
+    });
+
+    // Enough copies of each group to cover the screen twice, so the wrap is never visible.
+    const measure = () => {
+      tapes.forEach((t) => {
+        t.clones.forEach((c) => c.remove());
+        t.clones = [];
+        t.width = t.group.offsetWidth;
+        const copies = Math.ceil((window.innerWidth * 2) / Math.max(t.width, 1));
+        for (let i = 0; i < copies; i++) {
+          const clone = t.group.cloneNode(true) as HTMLElement;
+          clone.setAttribute('aria-hidden', 'true');
+          t.track.append(clone);
+          t.clones.push(clone);
+        }
+      });
+    };
+    measure();
+
+    const BASE = 70; // px per second at rest
+    let direction = 1;
+    let boost = 0;
+    let target = 0;
+    let visible = true;
+
+    const st = ScrollTrigger.create({
+      trigger: section,
+      start: 'top bottom',
+      end: 'bottom top',
+      onUpdate: (self) => {
+        direction = self.direction;
+        target = Math.min(Math.abs(self.getVelocity()) / 260, 9);
+      },
+    });
+
+    const io = new IntersectionObserver(([entry]) => (visible = entry.isIntersecting));
+    io.observe(section);
+
+    const tick = (_time: number, deltaMs: number) => {
+      if (!visible) return;
+      const dt = Math.min(deltaMs, 50) / 1000;
+      // Ease toward the scroll boost and let it fall back when scrolling stops.
+      boost += (target - boost) * Math.min(1, dt * 6);
+      target *= Math.pow(0.02, dt);
+      const speed = BASE * (1 + boost) * direction;
+      const skew = gsap.utils.clamp(-7, 7, boost * 1.4 * direction);
+      tapes.forEach((t) => {
+        t.x -= speed * t.sign * dt;
+        t.x = gsap.utils.wrap(-t.width, 0, t.x);
+        t.track.style.transform = `translate3d(${t.x}px,0,0) skewX(${-skew * t.sign}deg)`;
+      });
+    };
+    gsap.ticker.add(tick);
+
+    let resizeTimer: ReturnType<typeof setTimeout>;
+    const onResize = () => {
+      clearTimeout(resizeTimer);
+      resizeTimer = setTimeout(measure, 150);
+    };
+    window.addEventListener('resize', onResize);
+
+    return () => {
+      gsap.ticker.remove(tick);
+      st.kill();
+      io.disconnect();
+      window.removeEventListener('resize', onResize);
+      clearTimeout(resizeTimer);
+    };
+  });
+</script>
+
+<style>
+  .tape {
+    position: relative;
+    display: flex;
+    overflow: hidden;
+    border-block: 2px solid var(--color-ink);
+    width: 110%;
+    margin-left: -5%;
+  }
+  .tape--front {
+    z-index: 1;
+    background: var(--color-yellow);
+    color: var(--color-ink);
+    rotate: -2.2deg;
+    box-shadow: 0 14px 24px -14px rgb(14 14 15 / 0.45);
+  }
+  .tape--back {
+    position: absolute;
+    left: 0;
+    top: 50%;
+    translate: 0 -50%;
+    background: var(--color-ink);
+    color: var(--color-paper);
+    rotate: 4.2deg;
+  }
+  .tape-track {
+    display: flex;
+    flex: none;
+    will-change: transform;
+  }
+  .tape-group {
+    display: flex;
+    flex: none;
+  }
+  .tape-item {
+    display: flex;
+    align-items: center;
+    gap: 0.35em;
+    padding-right: 0.35em;
+    white-space: nowrap;
+    font-family: var(--font-display);
+    font-stretch: 62%;
+    font-weight: 900;
+    text-transform: uppercase;
+    line-height: 1;
+    padding-block: 0.16em 0.12em;
+  }
+  .tape--front .tape-item {
+    font-size: clamp(2.5rem, 7vw, 5.5rem);
+  }
+  .tape--back .tape-item {
+    font-size: clamp(1.5rem, 3.4vw, 2.75rem);
+  }
+  .tape-star {
+    color: var(--color-red);
+    font-size: 0.7em;
+  }
+  .tape--back .tape-star {
+    color: var(--color-yellow);
+  }
+</style>

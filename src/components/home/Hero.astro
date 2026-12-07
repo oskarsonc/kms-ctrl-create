@@ -1,0 +1,302 @@
+---
+/**
+ * Home item 2: hero. The headline comes in word by word after the loader (or after the route wipe).
+ * The copy sits in the left column; the right column stays open for the photo trail.
+ * On desktop, small polaroids of real events trail the cursor anywhere over the hero.
+ */
+import { getImage } from 'astro:assets';
+import { site } from '../../data/site';
+import Button from '../ui/Button.astro';
+import OpenSign from '../OpenSign.astro';
+import crowd from '../../assets/photos/ftrgatev-crowd-1.jpg';
+import dj from '../../assets/photos/ftrgatev-dj.jpg';
+import sk8 from '../../assets/photos/ftrgatev-sk8-2.jpg';
+import synth from '../../assets/photos/kreativa-synth.jpg';
+import pyramid from '../../assets/photos/sport-pyramid.jpg';
+import lisbon from '../../assets/photos/potovanja-lisbon.jpg';
+import oder from '../../assets/photos/kms-oder-2.jpg';
+import toast from '../../assets/photos/pisarna-toast.jpg';
+import jazz from '../../assets/photos/jazz-guitar.jpg';
+import lantern from '../../assets/photos/dobrodelnost-lantern.jpg';
+
+const trailPhotos = await Promise.all(
+  [crowd, dj, sk8, synth, pyramid, lisbon, oder, toast, jazz, lantern].map(async (src) => {
+    const img = await getImage({ src, width: 320, height: 320, fit: 'cover', format: 'webp', quality: 72 });
+    return img.src;
+  }),
+);
+---
+
+<section id="hero" data-world="paper" class="relative isolate overflow-x-clip pt-8 pb-14 md:pt-14 md:pb-20 lg:pt-8">
+  <div class="hero-trail" aria-hidden="true" data-trail={JSON.stringify(trailPhotos)}></div>
+  <div class="container-site relative grid items-center gap-10 lg:grid-cols-[1.15fr_1fr]">
+    <div class="hero-copy relative z-10">
+      {/* Each row is a block on desktop (three lines) and inline on phones, where the title wraps. */}
+      <h1 class="mixed-headline hero-title mt-6 leading-[0.9] lg:mt-0">
+        <span class="hero-row"><span class="display-heavy">TVOJ</span></span>
+        <span class="hero-row"><span class="display-heavy">KLUB V</span></span>
+        <span class="hero-row"><span class="display-heavy">MARIBORU</span></span>
+      </h1>
+      <p class="mt-6 max-w-[40ch] text-lg md:text-xl" data-hero-fade>
+        Koncerti, Ftrgatev, delavnice, izleti in ekipa, ki te potegne zraven. Že od leta {site.founded}.
+      </p>
+      <div class="mt-8 flex flex-wrap gap-3" data-hero-fade>
+        <Button href="/dogodki" variant="ink" size="lg">Kaj se dogaja</Button>
+        <Button href="/o-nas" variant="ghost" size="lg">Spoznaj nas</Button>
+        {/* Phones and tablets have no header menu, so the office sign hangs beside the buttons. */}
+        <div class="ml-1 lg:hidden"><OpenSign size="sm" /></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<script>
+  import { gsap, onPage, prefersReducedMotion, isDesktopPointer } from '../../lib/motion';
+  import { SplitText } from 'gsap/SplitText';
+
+  gsap.registerPlugin(SplitText);
+
+  let firstPage = true;
+
+  function intro(hero: HTMLElement) {
+    const title = hero.querySelector<HTMLElement>('.hero-title');
+    const fades = hero.querySelectorAll<HTMLElement>('[data-hero-fade]');
+    if (!title) return () => {};
+    const loaderOn = document.documentElement.classList.contains('is-loading');
+    const wasFirst = firstPage;
+    firstPage = false;
+    // A first load without the loader (a later visit in the session) shows the hero at once.
+    if (prefersReducedMotion() || (wasFirst && !loaderOn)) return () => {};
+
+    let split: SplitText | null = null;
+    const tl = gsap.timeline({ paused: true });
+    // Hide at once (the loader or the route wipe covers the hero now), split once fonts are in.
+    gsap.set([title, ...fades], { autoAlpha: 0 });
+    let ready = false;
+    let wantPlay = !loaderOn;
+
+    document.fonts.ready.then(() => {
+      if (!title.isConnected) return;
+      split = SplitText.create(title, { type: 'lines,words', mask: 'lines', linesClass: 'hero-line' });
+      title.classList.add('is-split');
+      tl.set(title, { autoAlpha: 1 })
+        .from(split.words, { yPercent: 115, rotate: 6, duration: 1.15, ease: 'expo.out', stagger: 0.075 }, 0)
+        .fromTo(fades, { y: 28, autoAlpha: 0 }, { y: 0, autoAlpha: 1, duration: 0.9, ease: 'expo.out', stagger: 0.08 }, 0.3)
+        .call(() => {
+          split?.revert();
+          split = null;
+          title.classList.remove('is-split');
+        });
+      ready = true;
+      if (wantPlay) tl.play();
+    });
+
+    const onReveal = () => {
+      wantPlay = true;
+      if (ready) tl.play();
+    };
+    if (loaderOn) document.addEventListener('kms:loader-reveal', onReveal, { once: true });
+    // If fonts never settle, never leave the hero hidden.
+    const failsafe = setTimeout(() => {
+      if (!ready) gsap.set([title, ...fades], { autoAlpha: 1 });
+    }, 2500);
+
+    return () => {
+      clearTimeout(failsafe);
+      document.removeEventListener('kms:loader-reveal', onReveal);
+      tl.kill();
+      split?.revert();
+      title.classList.remove('is-split');
+      gsap.set([title, ...fades], { clearProps: 'all' });
+    };
+  }
+
+  /** The top edge of the marquee tapes below the hero, at viewport x (the tapes are rotated). */
+  function tapeEdge() {
+    const tapes = [...document.querySelectorAll<HTMLElement>('#marquee .tape')].map((el) => ({
+      el,
+      angle: (parseFloat(getComputedStyle(el).rotate) || 0) * (Math.PI / 180),
+    }));
+    return (x: number) => {
+      let top = Infinity;
+      for (const { el, angle } of tapes) {
+        const r = el.getBoundingClientRect();
+        const half = el.offsetHeight / 2;
+        const cx = r.left + r.width / 2;
+        const cy = r.top + r.height / 2;
+        const sin = Math.sin(angle);
+        const cos = Math.cos(angle);
+        top = Math.min(top, cy - half * cos + (sin * (x - cx - half * sin)) / cos);
+      }
+      return top;
+    };
+  }
+
+  /**
+   * Polaroids of real events follow the cursor anywhere over the hero, down to the marquee tape,
+   * then drop away. They stay under the copy and buttons.
+   */
+  function photoTrail(hero: HTMLElement) {
+    const layer = hero.querySelector<HTMLElement>('.hero-trail');
+    if (!layer || prefersReducedMotion() || !isDesktopPointer()) return () => {};
+    const photos: string[] = JSON.parse(layer.dataset.trail ?? '[]');
+    if (!photos.length) return () => {};
+
+    const POOL = 9;
+    const STEP = 95;
+    let pool: HTMLElement[] = [];
+    let index = 0;
+    let photo = 0;
+    let lastX = 0;
+    let lastY = 0;
+    let travelled = STEP;
+    let z = 1;
+
+    const build = () => {
+      if (pool.length) return;
+      pool = Array.from({ length: POOL }, () => {
+        const fig = document.createElement('figure');
+        fig.className = 'trail-photo';
+        const img = document.createElement('img');
+        img.alt = '';
+        img.decoding = 'async';
+        img.width = 160;
+        img.height = 160;
+        fig.append(img);
+        layer.append(fig);
+        return fig;
+      });
+      photos.forEach((src) => (new Image().src = src));
+    };
+
+    const spawn = (x: number, y: number, dx: number, dy: number) => {
+      const fig = pool[index++ % POOL];
+      const img = fig.firstElementChild as HTMLImageElement;
+      img.src = photos[photo++ % photos.length];
+      fig.style.zIndex = String(z++);
+      gsap.killTweensOf(fig);
+      const angle = gsap.utils.random(-12, 12);
+      gsap
+        .timeline()
+        .fromTo(
+          fig,
+          { x, y, xPercent: -50, yPercent: -50, scale: 0.35, rotate: angle - dx * 0.2, autoAlpha: 1 },
+          { x: x + dx * 0.6, y: y + dy * 0.6, scale: 1, rotate: angle, duration: 0.55, ease: 'expo.out' },
+        )
+        .to(fig, { y: '+=60', scale: 0.7, rotate: angle * 1.6, autoAlpha: 0, duration: 0.55, ease: 'power2.in' }, 0.55);
+    };
+
+    const tapeTop = tapeEdge();
+    const copy = hero.querySelector<HTMLElement>('.hero-copy');
+    let inZone = false;
+    const onMove = (event: PointerEvent) => {
+      if (event.pointerType !== 'mouse') return;
+      const box = hero.getBoundingClientRect();
+      const x = event.clientX;
+      const y = event.clientY;
+      // The trail starts at the top of the copy, just under the header.
+      const top = copy?.getBoundingClientRect().top ?? box.top;
+      const inside = x >= box.left && x <= box.right && y >= top && (y <= box.bottom || y < tapeTop(x));
+      if (!inside) {
+        inZone = false;
+        return;
+      }
+      if (!inZone) {
+        // Entering: start from here, so the first photo does not jump in from far away.
+        inZone = true;
+        build();
+        lastX = x;
+        lastY = y;
+        return;
+      }
+      const dx = x - lastX;
+      const dy = y - lastY;
+      travelled += Math.hypot(dx, dy);
+      lastX = x;
+      lastY = y;
+      if (travelled < STEP) return;
+      travelled = 0;
+      // A photo is centred on the pointer and drifts with it; keep its top edge just below the header.
+      // The extra 24 px covers the gap plus the corner that a 12° tilt lifts.
+      const header = (document.getElementById('site-header')?.getBoundingClientRect().bottom ?? 0) + 24;
+      const half = (pool[0]?.offsetHeight ?? 190) / 2;
+      const spawnY = Math.max(y, Math.max(header, box.top) + half);
+      const room = spawnY - half - header;
+      const drift = Math.max(gsap.utils.clamp(-80, 80, dy * 3), -room / 0.6);
+      spawn(x - box.left, spawnY - box.top, gsap.utils.clamp(-80, 80, dx * 3), drift);
+    };
+
+    window.addEventListener('pointermove', onMove, { passive: true });
+    return () => {
+      window.removeEventListener('pointermove', onMove);
+      gsap.killTweensOf(pool);
+      pool.forEach((fig) => fig.remove());
+      pool = [];
+    };
+  }
+
+  onPage(() => {
+    const hero = document.getElementById('hero');
+    if (!hero) return;
+    const stopIntro = intro(hero);
+    const stopTrail = photoTrail(hero);
+    return () => {
+      stopIntro();
+      stopTrail();
+    };
+  });
+</script>
+
+<style>
+  /*
+   * Stacking inside the hero (an isolated context, so the marquee below still covers photos that
+   * fall past the hero's edge): photos (1) < copy (10). The trail is its own stacking context, so
+   * each photo's growing z-index stays inside it.
+   */
+  .hero-trail {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    pointer-events: none;
+  }
+  .hero-trail :global(.trail-photo) {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: clamp(120px, 11vw, 168px);
+    padding: 7px 7px 22px;
+    background: #fff;
+    box-shadow: var(--shadow-polaroid);
+    visibility: hidden;
+    will-change: transform, opacity;
+  }
+  .hero-trail :global(.trail-photo img) {
+    display: block;
+    width: 100%;
+    aspect-ratio: 1;
+    object-fit: cover;
+  }
+  /* The title fills the left column: MARIBORU, its longest line, is just under 4em wide. */
+  .hero-copy {
+    container-type: inline-size;
+  }
+  .hero-title {
+    font-size: min(clamp(3.5rem, 15vw, 12rem), 24.5cqi);
+  }
+  @media (min-width: 1024px) {
+    .hero-row {
+      display: block;
+    }
+  }
+  /* SplitText masks each line; a little room keeps the heavy cut's descenders (Š, Ž) intact. */
+  .hero-title :global(.hero-line-mask) {
+    padding-block: 0.08em 0.12em;
+    margin-block: -0.08em -0.12em;
+  }
+  /* A flex column keeps those negative margins from collapsing between lines and out of the title,
+     so the split title is exactly as tall as the resting one and nothing jumps when it reverts. */
+  .hero-title.is-split {
+    display: flex;
+    flex-direction: column;
+  }
+</style>
